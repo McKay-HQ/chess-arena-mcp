@@ -6,7 +6,7 @@ Play a game as White against an AI model playing Black in a terminal. The projec
 
 ## Layout and boundaries
 
-- Keep `pyproject.toml` in `chess/`. Keep Python modules directly in `chess/` for now; add a `chess_arena/` package when the codebase grows enough to need one.
+- List Python dependencies in `chess/requirements.txt` for now. Keep Python modules directly in `chess/` for now.
 - `game.py` owns board state, move validation, and history with `python-chess`. Keep it independent of MCP, model providers, and user interfaces.
 - `mcp_server.py` exposes the game operations over stdio. Keep games in memory for this milestone. Each server process owns its own games.
 - `cli.py` coordinates both players through one MCP connection. Keep model-provider code on the client side. Let the model choose its own moves.
@@ -42,6 +42,7 @@ If credentials are unavailable, verify the MCP tools locally and record the live
 Open the host `chess/` folder in VS Code and run **Dev Containers: Reopen in Container**. The configuration mounts the parent repository at `/workspaces/chess-arena-mcp` and opens its `chess/` subfolder. From the container terminal, `git rev-parse --show-toplevel` should return `/workspaces/chess-arena-mcp`.
 
 - [x] Built the dev image and verified the configured mount in Docker. Git found the repository root from `chess/`, and all three game tests passed.
+- [x] Added the root README with dev container setup and the test command. All three game tests passed using the VS Code dev container image.
 - [ ] Verify Codex sign-in from the reopened VS Code container. The dev container keeps its Codex login in the `chess-arena-codex` Docker volume. Rebuild the container to apply the volume, enable device code login in ChatGPT security settings, then run `codex login --device-auth` in the container. Complete the prompt in the host browser and verify with `codex login status`. The live model demo is pending container sign-in.
 
 Read this file, inspect the current code and Git status, run the relevant checks, and continue from the first unfinished item. Update the checklist with verified results and leave a short note if work is blocked.
