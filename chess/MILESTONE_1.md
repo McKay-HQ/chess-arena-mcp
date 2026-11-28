@@ -14,9 +14,9 @@ Play a game as White against an AI model playing Black in a terminal. The projec
 
 ## Build order
 
-1. Implement the game logic and the three MCP tools. Verify them through a local MCP client before connecting a model.
-2. Wire up the terminal client. Accept a human move, send it through MCP, then let the model read the position and submit Black's reply. Allow a bounded retry after a rejected move. Stop the turn loop when the game is over.
-3. Document setup and demo commands in the repo README. Include a short example transcript that identifies any deliberately injected error.
+- [x] Implement the game logic and the three MCP tools. Verified with `python -m unittest discover -v`. All 12 tests passed, including nine stdio integration tests covering tool discovery, game state, and move handling.
+- [ ] Wire up the terminal client. Accept a human move, send it through MCP, then let the model read the position and submit Black's reply. Allow a bounded retry after a rejected move. Stop the turn loop when the game is over.
+- [ ] Document setup and demo commands in the repo README. Include a short example transcript that identifies any deliberately injected error.
 
 ## MCP tool contract
 
@@ -31,7 +31,7 @@ Reject malformed or illegal moves, unknown game IDs, and moves after game end. A
 ## Done when
 
 - [ ] A human move and a live model reply go through MCP and appear in the same game history.
-- [ ] An injected illegal move leaves FEN and history intact. A subsequent legal move continues play.
+- [x] An injected illegal move leaves FEN and history intact. A subsequent legal move continues play. Verified over stdio through checkmate, including rejection of a move after game end.
 - [ ] A terminal position such as stalemate causes the client to stop requesting moves.
 - [ ] The README explains how to run the demo and labels injected failures in the transcript.
 
@@ -43,7 +43,7 @@ Open the host `chess/` folder in VS Code and run **Dev Containers: Reopen in Con
 
 - [x] Built the dev image and verified the configured mount in Docker. Git found the repository root from `chess/`, and all three game tests passed.
 - [x] Added the root README with dev container setup and the test command. All three game tests passed using the VS Code dev container image.
-- [ ] Verify Codex sign-in from the reopened VS Code container. The dev container keeps its Codex login in the `chess-arena-codex` Docker volume. Rebuild the container to apply the volume, enable device code login in ChatGPT security settings, then run `codex login --device-auth` in the container. Complete the prompt in the host browser and verify with `codex login status`. The live model demo is pending container sign-in.
+- [x] Verify Codex sign-in from the reopened VS Code container. `codex login status` reported a ChatGPT login. The live model demo is pending terminal client implementation.
 
 Read this file, inspect the current code and Git status, run the relevant checks, and continue from the first unfinished item. Update the checklist with verified results and leave a short note if work is blocked.
 
