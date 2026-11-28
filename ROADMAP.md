@@ -1,0 +1,50 @@
+# Chess Arena MCP Roadmap
+
+## Project goal
+
+Play chess against a model on a responsive board that stays in place between moves. Let other agents play through the same game tools. Use Stockfish to review moves and compare model behavior under repeatable conditions.
+
+The root coordinates three areas. `chess/` owns game state, rules, and MCP. `web/` owns the interactive board. `analysis/` is the planned home for Stockfish integration and evaluation. Each can evolve independently. Decide how to run or deploy them as the need arises.
+
+## Milestone 1 — Play in the terminal
+
+Follow the detailed implementation checklist in [chess/MILESTONE_1.md](chess/MILESTONE_1.md).
+
+- [ ] Use `python-chess` to manage standard games and validate moves. Expose `start_game`, `get_game`, and `make_move` through a local stdio MCP server.
+- [ ] Play White in the terminal against one live model playing Black. The model reads the game and submits its own reply using MCP tools.
+- [ ] Verify that a rejected move preserves board state and history, a legal retry continues play, and a terminal position stops the loop.
+- [ ] Document the setup and record a reproducible demo. If credentials are unavailable, record the local tool results and track the live demo as pending.
+
+## Milestone 2 — Play on a persistent web board
+
+- [ ] Connect the browser to a running chess backend. Reuse the same move validation and state contract as the MCP tools.
+- [ ] Render the board once and update it in place after each accepted move. Support legal-move highlights, promotion selection, move history, and game result.
+- [ ] Play a game in the browser and verify that a rejection leaves the displayed board consistent with the server. Reconnect and reload the current game while the backend is running.
+
+## Milestone 3 — Support other agents and models
+
+- [ ] Let independently connected clients join the same game through a shared backend. Preserve the tool names and structured game responses used by the terminal demo.
+- [ ] Track player roles and turns. Reject wrong-turn and stale submissions so two clients cannot accidentally advance the same position twice.
+- [ ] Add model selection through a client-side provider interface. Demonstrate the same game tools with a second client or model. Add model-vs-model play after human-vs-model play is stable.
+
+## Milestone 4 — Add Stockfish analysis
+
+- [ ] Run Stockfish as a local executable and call it through the Python UCI integration. Keep analysis separate from game state.
+- [ ] Return a recommended move, evaluation with explicit perspective, and a short continuation. Handle engine unavailability and terminal positions.
+- [ ] Analyze a completed move or a saved position, starting with the Traxler Counterattack. Keep engine suggestions out of unassisted model games.
+
+## Milestone 5 — Compare model behavior
+
+- [ ] Build a suite of 8–10 positions, including the Traxler, positions from personal games, and stalemate.
+- [ ] Hold position, prompts, available tools, and engine settings constant within each comparison. Track tool use, move legality, recovery from rejected moves, and move quality. Score explanation accuracy separately when the model receives engine output.
+- [ ] Save the results, a reproducible command, and at least one observed failure with an explanation of how the evaluation caught it.
+
+## Milestone 6 — Retrieve positions from saved games
+
+- [ ] Import personal PGNs and index exact positions or opening sequences.
+- [ ] Return matching games and move references through a read-only tool. Verify that a known position returns the expected game and that an unmatched position returns an empty result.
+- [ ] Consider similar-position search after exact lookup is useful.
+
+## Working with Codex
+
+Keep this file at the repo root and keep detailed implementation checklists with the component they cover. When reopening a dev container scoped to `chess/`, use `chess/MILESTONE_1.md` to resume if the root is outside the mounted workspace. Mark milestones complete after verifying their acceptance checks. Keep setup commands in the README and credentials outside the repository.
