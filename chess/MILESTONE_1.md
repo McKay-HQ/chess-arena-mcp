@@ -39,6 +39,11 @@ If credentials are unavailable, verify the MCP tools locally and record the live
 
 ## Resume after reopening the container
 
+Open the host `chess/` folder in VS Code and run **Dev Containers: Reopen in Container**. The configuration mounts the parent repository at `/workspaces/chess-arena-mcp` and opens its `chess/` subfolder. From the container terminal, `git rev-parse --show-toplevel` should return `/workspaces/chess-arena-mcp`.
+
+- [x] Built the dev image and verified the configured mount in Docker. Git found the repository root from `chess/`, and all three game tests passed.
+- [ ] Verify Codex sign-in from the reopened VS Code container. The dev container keeps its Codex login in the `chess-arena-codex` Docker volume. Rebuild the container to apply the volume, enable device code login in ChatGPT security settings, then run `codex login --device-auth` in the container. Complete the prompt in the host browser and verify with `codex login status`. The live model demo is pending container sign-in.
+
 Read this file, inspect the current code and Git status, run the relevant checks, and continue from the first unfinished item. Update the checklist with verified results and leave a short note if work is blocked.
 
 The browser UI, independently connected agents sharing a game, Stockfish analysis, model comparisons, and PGN retrieval are follow-up milestones.

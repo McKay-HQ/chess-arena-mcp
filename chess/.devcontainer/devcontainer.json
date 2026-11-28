@@ -6,6 +6,8 @@
     "target": "dev"
   },
   "overrideCommand": true,
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/chess-arena-mcp,type=bind",
+  "workspaceFolder": "/workspaces/chess-arena-mcp/chess",
   "mounts": [
     "type=volume,source=chess-arena-codex,target=/root/.codex"
   ],
@@ -13,6 +15,7 @@
     "vscode": {
       "extensions": ["ms-python.python", "openai.chatgpt"],
       "settings": {
+        "git.openRepositoryInParentFolders": "always",
         "python.testing.unittestEnabled": true,
         "python.testing.pytestEnabled": false,
         "python.testing.unittestArgs": ["-v", "-s", ".", "-p", "test*.py"]
