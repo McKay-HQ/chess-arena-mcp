@@ -9,6 +9,9 @@
 ## Working on changes
 
 - Inspect the existing code and Git status before editing. Make routine code, test, and documentation changes within scope without asking for approval. Preserve unrelated work.
+- Work iteratively. Start with the simplest solution that works and add only the logic needed for the current change.
+- Keep code modular. Give each class and function a single responsibility, and keep class declarations and function signatures concise.
+- Focus tests on business logic. Prefer integration tests when they cover the same behavior as unit tests.
 - Run relevant checks and update the milestone checklist with verified results and remaining blockers.
 - Keep credentials, Codex account state, local environment files with secrets, and generated dependencies out of version control.
 
