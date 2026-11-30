@@ -1,7 +1,5 @@
 """Expose in-memory chess games through a local stdio MCP server."""
 
-from uuid import uuid4
-
 from mcp.server.fastmcp import FastMCP
 
 from game import Game, InvalidMoveError
@@ -14,10 +12,9 @@ games: dict[str, Game] = {}
 @mcp.tool()
 def start_game() -> dict[str, object]:
     """Start a standard chess game and return its ID and initial state."""
-    game_id = uuid4().hex
     game = Game()
-    games[game_id] = game
-    return {"game_id": game_id, **game.get_state()}
+    games[game.game_id] = game
+    return {"game_id": game.game_id, **game.get_state()}
 
 
 @mcp.tool()

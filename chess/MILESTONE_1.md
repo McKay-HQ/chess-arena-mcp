@@ -44,6 +44,7 @@ Open the host `chess/` folder in VS Code and run **Dev Containers: Reopen in Con
 - [x] Built the dev image and verified the configured mount in Docker. Git found the repository root from `chess/`, and all three game tests passed.
 - [x] Added the root README with dev container setup and the test command. All three game tests passed using the VS Code dev container image.
 - [x] Verify Codex sign-in from the reopened VS Code container. `codex login status` reported a ChatGPT login. The live model demo is pending terminal client implementation.
+- [x] Verify game-owned IDs with the dev container's Python. All 12 tests passed with `python -B -m unittest discover -v`, including the stdio tests for distinct IDs and game lookup. The Docker image installs the test dependencies into the container's Python environment.
 
 Read this file, inspect the current code and Git status, run the relevant checks, and continue from the first unfinished item. Update the checklist with verified results and leave a short note if work is blocked.
 

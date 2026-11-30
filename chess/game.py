@@ -1,5 +1,7 @@
 """In-memory chess game state and move validation."""
 
+from uuid import uuid4
+
 import chess
 
 
@@ -11,7 +13,13 @@ class Game:
     """A single chess game, independent of MCP and model providers."""
 
     def __init__(self) -> None:
+        self._game_id = uuid4().hex
         self._board = chess.Board()
+
+    @property
+    def game_id(self) -> str:
+        """Return the stable identifier assigned when the game was created."""
+        return self._game_id
 
     def get_state(self) -> dict[str, object]:
         """Return the current position and its legal moves in a JSON-friendly form."""
