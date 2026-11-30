@@ -28,69 +28,35 @@ async def call(session, name, **arguments):
     return result.structuredContent
 
 
-async def play_to_checkmate(session, game_id):
-    for uci in ("f2f3", "e7e5", "g2g4", "d8h4"):
-        await call(session, "make_move", game_id=game_id, uci=uci)
-
-
 class MCPServerTests(unittest.IsolatedAsyncioTestCase):
-    async def test_lists_chess_tools(self) -> None:
+    async def test_lists_chess_tools_and_arguments(self) -> None:
         async with connect() as session:
             tools = await session.list_tools()
-            self.assertEqual(
-                {tool.name for tool in tools.tools},
-                {"start_game", "get_game", "make_move"},
-            )
+            expected = {
+                "start_game": set(),
+                "get_game": {"game_id"},
+                "make_move": {"game_id", "uci"},
+            }
+            self.assertEqual({tool.name for tool in tools.tools}, expected.keys())
+            for tool in tools.tools:
+                with self.subTest(tool=tool.name):
+                    properties = tool.inputSchema.get("properties", {})
+                    self.assertEqual(properties.keys(), expected[tool.name])
+                    self.assertEqual(set(tool.inputSchema.get("required", [])), expected[tool.name])
+                    for schema in properties.values():
+                        self.assertEqual(schema["type"], "string")
 
-    async def test_start_game_assigns_distinct_ids(self) -> None:
-        async with connect() as session:
-            first = await call(session, "start_game")
-            second = await call(session, "start_game")
-            self.assertNotEqual(first["game_id"], second["game_id"])
-
-    async def test_get_game_returns_initial_state(self) -> None:
+    async def test_returns_structured_state_and_rejection_over_stdio(self) -> None:
         async with connect() as session:
             initial = await call(session, "start_game")
-            self.assertEqual(await call(session, "get_game", game_id=initial["game_id"]), initial)
+            game_id = initial["game_id"]
+            self.assertIsInstance(game_id, str)
 
-    async def test_get_game_rejects_unknown_id(self) -> None:
-        async with connect() as session:
-            result = await call(session, "get_game", game_id="missing")
-            self.assertEqual(result["error"]["code"], "unknown_game")
+            updated = await call(session, "make_move", game_id=game_id, uci="e2e4")
+            self.assertEqual(updated["history"], ["e4"])
+            self.assertEqual(await call(session, "get_game", game_id=game_id), updated)
 
-    async def test_make_move_rejects_unknown_id(self) -> None:
-        async with connect() as session:
-            result = await call(session, "make_move", game_id="missing", uci="e2e4")
-            self.assertEqual(result["error"]["code"], "unknown_game")
-
-    async def test_make_move_rejects_illegal_move(self) -> None:
-        async with connect() as session:
-            game = await call(session, "start_game")
-            result = await call(session, "make_move", game_id=game["game_id"], uci="e2e4q")
-            self.assertEqual(result["error"]["code"], "invalid_move")
-
-    async def test_rejected_move_preserves_stored_state(self) -> None:
-        async with connect() as session:
-            game = await call(session, "start_game")
-            game_id = game["game_id"]
-            before = await call(session, "make_move", game_id=game_id, uci="f2f3")
-            await call(session, "make_move", game_id=game_id, uci="e7e4")
-            self.assertEqual(await call(session, "get_game", game_id=game_id), before)
-
-    async def test_legal_retry_updates_stored_history(self) -> None:
-        async with connect() as session:
-            game = await call(session, "start_game")
-            game_id = game["game_id"]
-            await call(session, "make_move", game_id=game_id, uci="f2f3")
-            await call(session, "make_move", game_id=game_id, uci="e7e4")
-            await call(session, "make_move", game_id=game_id, uci="e7e5")
-            stored = await call(session, "get_game", game_id=game_id)
-            self.assertEqual(stored["history"], ["f3", "e5"])
-
-    async def test_make_move_rejects_move_after_checkmate(self) -> None:
-        async with connect() as session:
-            game = await call(session, "start_game")
-            game_id = game["game_id"]
-            await play_to_checkmate(session, game_id)
-            rejected = await call(session, "make_move", game_id=game_id, uci="g4g5")
-            self.assertEqual(rejected["error"]["code"], "game_over")
+            rejected = await call(session, "make_move", game_id=game_id, uci="e7e4")
+            self.assertEqual(rejected["game_id"], game_id)
+            self.assertEqual(rejected["error"]["code"], "invalid_move")
+            self.assertEqual(rejected["legal_moves"], updated["legal_moves"])

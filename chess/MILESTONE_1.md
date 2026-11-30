@@ -8,13 +8,15 @@ Play a game as White against an AI model playing Black in a terminal. The projec
 
 - List Python dependencies in `chess/requirements.txt` for now. Keep Python modules directly in `chess/` for now.
 - `game.py` owns board state, move validation, and history with `python-chess`. Keep it independent of MCP, model providers, and user interfaces.
-- `mcp_server.py` exposes the game operations over stdio. Keep games in memory for this milestone. Each server process owns its own games.
+- `game_service.py` owns the in-memory game registry and structured responses for starting games, reading state, and submitting moves.
+- `mcp_server.py` forwards stdio tool calls to a `GameService` instance. Each server process owns its own games for this milestone.
 - `cli.py` coordinates both players through one MCP connection. Keep model-provider code on the client side. Let the model choose its own moves.
 - Use the existing dev container and project conventions. Inspect the files and run the existing checks before changing anything.
 
 ## Build order
 
 - [x] Implement the game logic and the three MCP tools. Verified with `python -m unittest discover -v`. All 12 tests passed, including nine stdio integration tests covering tool discovery, game state, and move handling.
+- [x] Extract the shared game service and test it directly. All nine tests passed with `python -B -m unittest discover -v`, including four service tests and two stdio tests for tool schemas and structured responses.
 - [ ] Wire up the terminal client. Accept a human move, send it through MCP, then let the model read the position and submit Black's reply. Allow a bounded retry after a rejected move. Stop the turn loop when the game is over.
 - [ ] Document setup and demo commands in the repo README. Include a short example transcript that identifies any deliberately injected error.
 
@@ -31,7 +33,7 @@ Reject malformed or illegal moves, unknown game IDs, and moves after game end. A
 ## Done when
 
 - [ ] A human move and a live model reply go through MCP and appear in the same game history.
-- [x] An injected illegal move leaves FEN and history intact. A subsequent legal move continues play. Verified over stdio through checkmate, including rejection of a move after game end.
+- [x] An injected illegal move leaves FEN and history intact. A subsequent legal move continues play. Service tests verify both behaviors and rejection after checkmate. A stdio test verifies that a rejected move reaches the client as structured data.
 - [ ] A terminal position such as stalemate causes the client to stop requesting moves.
 - [ ] The README explains how to run the demo and labels injected failures in the transcript.
 
