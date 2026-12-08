@@ -9,26 +9,30 @@ from mcp.server.transport_security import TransportSecuritySettings
 from game_service import GameService
 
 
-allowed_hosts = ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"]
-allowed_origins = ["http://127.0.0.1:*", "http://localhost:*"]
-public_host = os.environ.get("CHESS_MCP_PUBLIC_HOST", "").strip()
-if any(char in public_host for char in ":/"):
-    raise SystemExit(
-        f"CHESS_MCP_PUBLIC_HOST must be a bare hostname such as foo.ngrok-free.app, got {public_host!r}."
+def transport_security() -> TransportSecuritySettings:
+    """Allow local hosts plus an optional public tunnel host for Streamable HTTP."""
+    allowed_hosts = ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"]
+    allowed_origins = ["http://127.0.0.1:*", "http://localhost:*"]
+    public_host = os.environ.get("CHESS_MCP_PUBLIC_HOST", "").strip()
+    if any(char in public_host for char in ":/"):
+        raise SystemExit(
+            f"CHESS_MCP_PUBLIC_HOST must be a bare hostname such as foo.ngrok-free.app, got {public_host!r}."
+        )
+    if public_host:
+        allowed_hosts.append(public_host)
+        allowed_origins.append(f"https://{public_host}")
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
     )
-if public_host:
-    allowed_hosts.append(public_host)
-    allowed_origins.append(f"https://{public_host}")
+
 
 mcp = FastMCP(
     "Chess Arena",
     json_response=True,
     stateless_http=True,
-    transport_security=TransportSecuritySettings(
-        enable_dns_rebinding_protection=True,
-        allowed_hosts=allowed_hosts,
-        allowed_origins=allowed_origins,
-    ),
+    transport_security=transport_security(),
 )
 game_service = GameService()
 
