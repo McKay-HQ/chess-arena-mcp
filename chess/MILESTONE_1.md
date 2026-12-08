@@ -37,6 +37,7 @@ Connect an external AI model through an MCP-compatible host and play a standard 
 | `start_game` | No arguments for a standard game | A new game ID and initial state |
 | `get_game` | Game ID | FEN, side to move, legal moves in UCI, move history in SAN, `is_over` boolean, `termination` reason or `null`, and a standard `result` marker |
 | `make_move` | Game ID and a UCI move | Updated state on success. A structured error on rejection, with current legal moves when the game exists. |
+| `resign` | Game ID and the resigning side, `white` or `black` | Final state with `termination: "resignation"` and a win for the other side. `invalid_side` or `game_over` on rejection. |
 
 The `result` marker is `*` while the game is ongoing, `1-0` for a White win, `0-1` for a Black win, or `1/2-1/2` for a draw. Reject malformed or illegal moves, unknown game IDs, and moves after game end. A rejection must leave the board and history intact.
 
@@ -48,7 +49,8 @@ The `result` marker is `*` while the game is ongoing, `1-0` for a White win, `0-
 - [x] Install ngrok on Windows and verify HTTP initialization and all three tools through the Docker port published on Windows loopback.
 - [x] Verify the ngrok HTTPS tunnel to Windows loopback port 8000. An unauthenticated request received HTTP 401. An authenticated protocol test initialized the session, discovered all three tools, created a game, submitted a move, and retrieved the updated state.
 - [x] Verify a live model can play a reply through the remote MCP server. The Codex CLI used the authenticated ngrok endpoint to submit White's `e2e4`, read the position, choose and submit Black's `e7e5`, and retrieve `1. e4 e5` under the same game ID.
-- [ ] Connect a live external model through an MCP-compatible host, play a game, and confirm it stops submitting moves after the server reports game end. Record the client and result.
+- [x] Connect a live external model through an MCP-compatible host, play a game, and confirm it stops submitting moves after the server reports game end. Claude Desktop on Windows (Microsoft Store install) connected over stdio using the README's Docker command. An illegal move was rejected and play continued. A second game, 1. f3 e5 2. g4 Qh4#, ended with `is_over: true`, `termination: "checkmate"`, `result: "0-1"`, and no legal moves, and Claude made no further moves. The Store install reads its config from `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`.
+- [x] Add a `resign` tool so a game can end without checkmate. A resignation reports `termination: "resignation"`, the other side's win, and no legal moves, and later moves and resignations return `game_over`. All 18 tests passed in the runtime image with `chess/` mounted. Live check in Claude Desktop pending.
 
 See the [README](../README.md) for client setup and a reproducible tool sequence.
 

@@ -51,6 +51,12 @@ def make_move(game_id: str, uci: str) -> dict[str, object]:
     return game_service.make_move(game_id, uci)
 
 
+@mcp.tool()
+def resign(game_id: str, side: str) -> dict[str, object]:
+    """Resign an ongoing game for the given side, white or black. The other side wins."""
+    return game_service.resign(game_id, side)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")

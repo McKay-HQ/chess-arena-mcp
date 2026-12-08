@@ -27,11 +27,12 @@ The host launches the server and exchanges MCP messages on its standard streams.
 
 ### Verify the tools
 
-1. List the tools and confirm that `start_game`, `get_game`, and `make_move` appear.
+1. List the tools and confirm that `start_game`, `get_game`, `make_move`, and `resign` appear.
 2. Call `start_game` with `{}`. Save the returned `game_id` and use it in all subsequent calls. The initial `result` is `*`.
 3. Call `make_move` with the `game_id` and `uci` set to `e2e4`. Call `get_game` with the same ID and confirm that the history contains `e4` and Black is to move.
 4. Deliberately submit the illegal move `e7e4`. Expect `error.code` to be `invalid_move` and check that the FEN and history match the previous `get_game` response.
 5. Retry with `f7f6`, then play `d2d4`, `g7g5`, and `d1h5` in order. The final response has `is_over: true`, `termination: "checkmate"`, and `result: "1-0"`.
+6. Start another game and call `resign` with its `game_id` and `side` set to `white`. Expect `termination: "resignation"`, `result: "0-1"`, and no legal moves.
 
 For live acceptance, ask a model in the MCP host to start a game, play Black, and wait for you to supply White's moves. Have the model read the latest state and submit each of its moves through `make_move`. Use one `game_id` until `is_over` is true. Model access is managed by the host. The automated suite verifies the protocol and chess behavior, and live model play is tracked in the [milestone checklist](chess/MILESTONE_1.md).
 

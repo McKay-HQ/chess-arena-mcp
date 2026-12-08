@@ -55,6 +55,29 @@ class GameServiceTests(unittest.TestCase):
         self.assertEqual(rejected, finished)
         self.assertEqual(self.service.get_game(game_id), finished)
 
+    def test_resignation_ends_the_game_for_the_other_side(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        before = self.service.make_move(game_id, "e2e4")
+        rejected = self.service.resign(game_id, "red")
+        self.assertEqual(rejected.pop("error")["code"], "invalid_side")
+        self.assertEqual(rejected, before)
+
+        resigned = self.service.resign(game_id, "white")
+        self.assertIs(resigned["is_over"], True)
+        self.assertEqual(resigned["termination"], "resignation")
+        self.assertEqual(resigned["result"], "0-1")
+        self.assertEqual(resigned["legal_moves"], [])
+        self.assertEqual(resigned["history"], ["e4"])
+
+        for rejected in (self.service.make_move(game_id, "e7e5"), self.service.resign(game_id, "black")):
+            self.assertEqual(rejected.pop("error")["code"], "game_over")
+            self.assertEqual(rejected, resigned)
+        self.assertEqual(self.service.get_game(game_id), resigned)
+
+        other_id = self.service.start_game()["game_id"]
+        self.assertEqual(self.service.resign(other_id, "black")["result"], "1-0")
+        self.assertEqual(self.service.resign("missing", "white")["error"]["code"], "unknown_game")
+
     def test_stalemate_reports_draw_and_rejects_further_moves(self) -> None:
         game_id = self.service.start_game()["game_id"]
         for uci in (

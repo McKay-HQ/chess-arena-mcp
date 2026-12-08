@@ -1,5 +1,7 @@
 """Manage in-memory chess games for client adapters."""
 
+from collections.abc import Callable
+
 from game import Game
 from game_manager import GameManager
 
@@ -21,14 +23,22 @@ class GameService:
         return self._game_state(game)
 
     def make_move(self, game_id: str, uci: str) -> dict[str, object]:
+        return self._apply(game_id, lambda game: game.make_move(uci), "invalid_move")
+
+    def resign(self, game_id: str, side: str) -> dict[str, object]:
+        return self._apply(game_id, lambda game: game.resign(side), "invalid_side")
+
+    def _apply(
+        self, game_id: str, action: Callable[[Game], None], invalid_code: str
+    ) -> dict[str, object]:
         game = self._game_manager.get_game(game_id)
         if game is None:
             return {"game_id": game_id, "error": {"code": "unknown_game"}}
         try:
-            game.make_move(uci)
+            action(game)
         except ValueError as exc:
             state = self._game_state(game)
-            code = "game_over" if state["is_over"] else "invalid_move"
+            code = "game_over" if state["is_over"] else invalid_code
             return {
                 **state,
                 "error": {"code": code, "message": str(exc)},

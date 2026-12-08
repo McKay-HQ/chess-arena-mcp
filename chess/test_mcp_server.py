@@ -41,6 +41,7 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
                 "start_game": set(),
                 "get_game": {"game_id"},
                 "make_move": {"game_id", "uci"},
+                "resign": {"game_id", "side"},
             }
             self.assertEqual({tool.name for tool in tools.tools}, expected.keys())
             for tool in tools.tools:
@@ -98,7 +99,7 @@ class MCPHTTPTests(unittest.TestCase):
             })
             headers["MCP-Protocol-Version"] = init["protocolVersion"]
             tools = rpc("tools/list")["tools"]
-            self.assertEqual({tool["name"] for tool in tools}, {"start_game", "get_game", "make_move"})
+            self.assertEqual({tool["name"] for tool in tools}, {"start_game", "get_game", "make_move", "resign"})
 
             initial = rpc("tools/call", {"name": "start_game"})["structuredContent"]
             game_id = initial["game_id"]

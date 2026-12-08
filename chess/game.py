@@ -9,6 +9,7 @@ class Game:
     def __init__(self, game_id: str) -> None:
         self._game_id = game_id
         self._board = chess.Board()
+        self._resigned: chess.Color | None = None
 
     @property
     def game_id(self) -> str:
@@ -17,15 +18,19 @@ class Game:
 
     def is_over(self) -> bool:
         """Return whether the game has ended."""
-        return self._board.is_game_over()
+        return self._resigned is not None or self._board.is_game_over()
 
     def get_termination(self) -> str | None:
         """Return why the game ended, or None while it is ongoing."""
+        if self._resigned is not None:
+            return "resignation"
         outcome = self._board.outcome()
         return outcome.termination.name.lower() if outcome is not None else None
 
     def get_result(self) -> str:
         """Return the standard game result marker, including '*' while ongoing."""
+        if self._resigned is not None:
+            return "0-1" if self._resigned == chess.WHITE else "1-0"
         return self._board.result()
 
     def get_turn(self) -> str:
@@ -46,7 +51,9 @@ class Game:
         return history
 
     def get_legal_moves(self) -> list[str]:
-        """Return the position's legal moves as sorted UCI strings."""
+        """Return the position's legal moves as sorted UCI strings, or none once the game is over."""
+        if self.is_over():
+            return []
         return sorted(move.uci() for move in self._board.legal_moves)
 
     def make_move(self, uci: str) -> None:
@@ -61,3 +68,11 @@ class Game:
             raise ValueError(f"Null move not allowed: {uci!r}.")
 
         self._board.push(move)
+
+    def resign(self, side: str) -> None:
+        """End the game with a win for the other side, or raise ValueError on rejection."""
+        if self.is_over():
+            raise ValueError("Cannot resign after the game is over.")
+        if side not in ("white", "black"):
+            raise ValueError(f"Side must be 'white' or 'black', got {side!r}.")
+        self._resigned = chess.WHITE if side == "white" else chess.BLACK
