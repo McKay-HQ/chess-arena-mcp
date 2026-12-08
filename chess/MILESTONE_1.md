@@ -26,6 +26,7 @@ Play a game as White against an AI model playing Black in a terminal. The projec
 - [x] Expose `is_over` and `termination` in game responses. All 12 tests passed, including ongoing games over MCP and checkmate through the service.
 - [x] Add `Game.get_termination()` and reuse it in snapshots. All 12 tests passed, including direct checks for an ongoing game and checkmate.
 - [x] Move snapshot assembly into `GameService` and remove `Game.get_state()`. All 12 tests passed, including the structured MCP response checks.
+- [x] Set the Docker runtime command to `python mcp_server.py`. Built the runtime image, verified all three MCP tools over stdio using its default command, and ran all 12 tests inside the container.
 - [ ] Wire up the terminal client. Accept a human move, send it through MCP, then let the model read the position and submit Black's reply. Allow a bounded retry after a rejected move. Stop the turn loop when the game is over.
 - [ ] Document setup and demo commands in the repo README. Include a short example transcript that identifies any deliberately injected error.
 

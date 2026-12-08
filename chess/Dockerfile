@@ -18,4 +18,4 @@ FROM base AS runtime
 COPY . .
 USER 10001:10001
 
-CMD ["python", "-m", "chess_arena.cli"]
+CMD ["python", "mcp_server.py"]
