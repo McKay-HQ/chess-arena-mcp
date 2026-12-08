@@ -53,12 +53,23 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsInstance(game_id, str)
             self.assertIs(initial["is_over"], False)
             self.assertIsNone(initial["termination"])
+            self.assertEqual(initial["result"], "*")
 
             updated = await call(session, "make_move", game_id=game_id, uci="e2e4")
             self.assertEqual(updated["history"], ["e4"])
             self.assertEqual(await call(session, "get_game", game_id=game_id), updated)
 
             rejected = await call(session, "make_move", game_id=game_id, uci="e7e4")
-            self.assertEqual(rejected["game_id"], game_id)
-            self.assertEqual(rejected["error"]["code"], "invalid_move")
-            self.assertEqual(rejected["legal_moves"], updated["legal_moves"])
+            self.assertEqual(rejected.pop("error")["code"], "invalid_move")
+            self.assertEqual(rejected, updated)
+            self.assertEqual(await call(session, "get_game", game_id=game_id), updated)
+
+            for uci in ("f7f6", "d2d4", "g7g5", "d1h5"):
+                finished = await call(session, "make_move", game_id=game_id, uci=uci)
+                self.assertNotIn("error", finished)
+
+            self.assertEqual(finished["history"], ["e4", "f6", "d4", "g5", "Qh5#"])
+            self.assertIs(finished["is_over"], True)
+            self.assertEqual(finished["termination"], "checkmate")
+            self.assertEqual(finished["result"], "1-0")
+            self.assertEqual(await call(session, "get_game", game_id=game_id), finished)

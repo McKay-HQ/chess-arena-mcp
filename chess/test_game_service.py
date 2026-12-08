@@ -2,6 +2,8 @@
 
 import unittest
 
+import chess
+
 from game_service import GameService
 
 
@@ -46,8 +48,57 @@ class GameServiceTests(unittest.TestCase):
             finished = self.service.make_move(game_id, uci)
         self.assertIs(finished["is_over"], True)
         self.assertEqual(finished["termination"], "checkmate")
+        self.assertEqual(finished["result"], "0-1")
 
         rejected = self.service.make_move(game_id, "g4g5")
         self.assertEqual(rejected.pop("error")["code"], "game_over")
         self.assertEqual(rejected, finished)
         self.assertEqual(self.service.get_game(game_id), finished)
+
+    def test_stalemate_reports_draw_and_rejects_further_moves(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        for uci in (
+            "e2e3", "a7a5", "d1h5", "a8a6", "h5a5", "h7h5", "a5c7", "a6h6",
+            "h2h4", "f7f6", "c7d7", "e8f7", "d7b7", "d8d3", "b7b8", "d3h7",
+            "b8c8", "f7g6", "c8e6",
+        ):
+            state = self.service.make_move(game_id, uci)
+            self.assertNotIn("error", state)
+
+        self.assertIs(state["is_over"], True)
+        self.assertEqual(state["termination"], "stalemate")
+        self.assertEqual(state["result"], "1/2-1/2")
+        self.assertEqual(state["legal_moves"], [])
+        rejected = self.service.make_move(game_id, "g6h6")
+        self.assertEqual(rejected.pop("error")["code"], "game_over")
+        self.assertEqual(rejected, state)
+
+    def test_promotion_requires_a_piece_and_accepts_underpromotion(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        for uci in ("a2a4", "h7h5", "a4a5", "h5h4", "a5a6", "h4h3", "a6b7", "h3g2"):
+            state = self.service.make_move(game_id, uci)
+            self.assertNotIn("error", state)
+
+        moves = {move for move in state["legal_moves"] if move.startswith("b7a8")}
+        self.assertEqual(moves, {"b7a8q", "b7a8r", "b7a8b", "b7a8n"})
+        rejected = self.service.make_move(game_id, "b7a8")
+        self.assertEqual(rejected.pop("error")["code"], "invalid_move")
+        self.assertEqual(rejected, state)
+
+        promoted = self.service.make_move(game_id, "b7a8n")
+        self.assertEqual(promoted["history"][-1], "bxa8=N")
+        self.assertEqual(chess.Board(promoted["fen"]).piece_at(chess.A8), chess.Piece.from_symbol("N"))
+
+    def test_en_passant_removes_the_captured_pawn(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        for uci in ("e2e4", "a7a6", "e4e5", "d7d5"):
+            state = self.service.make_move(game_id, uci)
+            self.assertNotIn("error", state)
+
+        self.assertIn("e5d6", state["legal_moves"])
+        self.assertEqual(chess.Board(state["fen"]).ep_square, chess.D6)
+        captured = self.service.make_move(game_id, "e5d6")
+        board = chess.Board(captured["fen"])
+        self.assertEqual(captured["history"][-1], "exd6")
+        self.assertIsNone(board.piece_at(chess.D5))
+        self.assertEqual(board.piece_at(chess.D6), chess.Piece.from_symbol("P"))

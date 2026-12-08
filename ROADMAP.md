@@ -6,16 +6,18 @@ Play chess against a model on a responsive board that stays in place between mov
 
 The root coordinates three areas. `chess/` owns game state, rules, and MCP. `web/` owns the interactive board. `analysis/` is the planned home for Stockfish integration and evaluation. Each can evolve independently. Decide how to run or deploy them as the need arises.
 
-## Milestone 1 — Play in the terminal
+## Milestone 1 — Play through an external MCP client
 
 Follow the detailed implementation checklist in [chess/MILESTONE_1.md](chess/MILESTONE_1.md).
 
-- [ ] Use `python-chess` to manage standard games and validate moves. Expose `start_game`, `get_game`, and `make_move` through a local stdio MCP server.
-- [ ] Play White in the terminal against one live model playing Black. The model reads the game and submits its own reply using MCP tools.
-- [ ] Verify that a rejected move preserves board state and history, a legal retry continues play, and a terminal position stops the loop.
-- [ ] Document the setup and record a reproducible demo. If credentials are unavailable, record the local tool results and track the live demo as pending.
+- [x] Use `python-chess` to manage standard games and validate moves. Expose `start_game`, `get_game`, and `make_move` through a local stdio MCP server with explicit game results.
+- [ ] Connect an external model through an MCP-compatible host and play a game using the tools.
+- [x] Verify that a rejected move preserves board state and history, a legal retry continues play, and completed games report their result. Cover stalemate, promotion, and en passant.
+- [x] Document local stdio setup and the requirements for remote connectivity over Streamable HTTP.
 
 ## Milestone 2 — Play on a persistent web board
+
+- [x] Build the web dev container and verify Node 22, npm, Git, and write access to the dependency volume for the non-root development user.
 
 - [ ] Connect the browser to a running chess backend. Reuse the same move validation and state contract as the MCP tools.
 - [ ] Render the board once and update it in place after each accepted move. Support legal-move highlights, promotion selection, move history, and game result.
@@ -23,7 +25,7 @@ Follow the detailed implementation checklist in [chess/MILESTONE_1.md](chess/MIL
 
 ## Milestone 3 — Support other agents and models
 
-- [ ] Let independently connected clients join the same game through a shared backend. Preserve the tool names and structured game responses used by the terminal demo.
+- [ ] Let independently connected clients join the same game through a shared backend. Preserve the tool names and structured game responses from Milestone 1.
 - [ ] Track player roles and turns. Reject wrong-turn and stale submissions so two clients cannot accidentally advance the same position twice.
 - [ ] Add model selection through a client-side provider interface. Demonstrate the same game tools with a second client or model. Add model-vs-model play after human-vs-model play is stable.
 

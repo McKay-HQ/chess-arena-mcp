@@ -24,6 +24,10 @@ class Game:
         outcome = self._board.outcome()
         return outcome.termination.name.lower() if outcome is not None else None
 
+    def get_result(self) -> str:
+        """Return the standard game result marker, including '*' while ongoing."""
+        return self._board.result()
+
     def get_turn(self) -> str:
         """Return the color of the side to move."""
         return "white" if self._board.turn == chess.WHITE else "black"

@@ -45,4 +45,5 @@ class GameService:
             "history": game.get_history(),
             "is_over": game.is_over(),
             "termination": game.get_termination(),
+            "result": game.get_result(),
         }
