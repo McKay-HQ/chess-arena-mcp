@@ -1,7 +1,5 @@
 """In-memory chess game state and move validation."""
 
-from uuid import uuid4
-
 import chess
 
 
@@ -12,8 +10,8 @@ class InvalidMoveError(ValueError):
 class Game:
     """A single chess game, independent of MCP and model providers."""
 
-    def __init__(self) -> None:
-        self._game_id = uuid4().hex
+    def __init__(self, game_id: str) -> None:
+        self._game_id = game_id
         self._board = chess.Board()
 
     @property

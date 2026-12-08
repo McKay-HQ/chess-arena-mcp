@@ -1,27 +1,27 @@
 """Manage in-memory chess games for client adapters."""
 
-from game import Game, InvalidMoveError
+from game import InvalidMoveError
+from game_manager import GameManager
 
 
 class GameService:
-    """Own the game registry and provide structured game responses."""
+    """Provide structured game responses for client adapters."""
 
     def __init__(self) -> None:
-        self._games: dict[str, Game] = {}
+        self._game_manager = GameManager()
 
     def start_game(self) -> dict[str, object]:
-        game = Game()
-        self._games[game.game_id] = game
+        game = self._game_manager.create_game()
         return {"game_id": game.game_id, **game.get_state()}
 
     def get_game(self, game_id: str) -> dict[str, object]:
-        game = self._games.get(game_id)
+        game = self._game_manager.get_game(game_id)
         if game is None:
             return {"game_id": game_id, "error": {"code": "unknown_game"}}
         return {"game_id": game.game_id, **game.get_state()}
 
     def make_move(self, game_id: str, uci: str) -> dict[str, object]:
-        game = self._games.get(game_id)
+        game = self._game_manager.get_game(game_id)
         if game is None:
             return {"game_id": game_id, "error": {"code": "unknown_game"}}
         try:
