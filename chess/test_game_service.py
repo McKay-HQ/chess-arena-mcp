@@ -44,7 +44,8 @@ class GameServiceTests(unittest.TestCase):
         game_id = self.service.start_game()["game_id"]
         for uci in ("f2f3", "e7e5", "g2g4", "d8h4"):
             finished = self.service.make_move(game_id, uci)
-        self.assertEqual(finished["status"], "checkmate")
+        self.assertIs(finished["is_over"], True)
+        self.assertEqual(finished["termination"], "checkmate")
 
         rejected = self.service.make_move(game_id, "g4g5")
         self.assertEqual(rejected.pop("error")["code"], "game_over")

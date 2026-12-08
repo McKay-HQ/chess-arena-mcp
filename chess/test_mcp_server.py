@@ -51,6 +51,8 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
             initial = await call(session, "start_game")
             game_id = initial["game_id"]
             self.assertIsInstance(game_id, str)
+            self.assertIs(initial["is_over"], False)
+            self.assertIsNone(initial["termination"])
 
             updated = await call(session, "make_move", game_id=game_id, uci="e2e4")
             self.assertEqual(updated["history"], ["e4"])

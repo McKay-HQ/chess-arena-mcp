@@ -1,6 +1,6 @@
 """Manage in-memory chess games for client adapters."""
 
-from game import InvalidMoveError
+from game import Game
 from game_manager import GameManager
 
 
@@ -12,26 +12,37 @@ class GameService:
 
     def start_game(self) -> dict[str, object]:
         game = self._game_manager.create_game()
-        return {"game_id": game.game_id, **game.get_state()}
+        return self._game_state(game)
 
     def get_game(self, game_id: str) -> dict[str, object]:
         game = self._game_manager.get_game(game_id)
         if game is None:
             return {"game_id": game_id, "error": {"code": "unknown_game"}}
-        return {"game_id": game.game_id, **game.get_state()}
+        return self._game_state(game)
 
     def make_move(self, game_id: str, uci: str) -> dict[str, object]:
         game = self._game_manager.get_game(game_id)
         if game is None:
             return {"game_id": game_id, "error": {"code": "unknown_game"}}
         try:
-            state = game.make_move(uci)
-        except InvalidMoveError as exc:
-            state = game.get_state()
-            code = "invalid_move" if state["status"] == "in_progress" else "game_over"
+            game.make_move(uci)
+        except ValueError as exc:
+            state = self._game_state(game)
+            code = "game_over" if state["is_over"] else "invalid_move"
             return {
-                "game_id": game.game_id,
                 **state,
                 "error": {"code": code, "message": str(exc)},
             }
-        return {"game_id": game.game_id, **state}
+        return self._game_state(game)
+
+    @staticmethod
+    def _game_state(game: Game) -> dict[str, object]:
+        return {
+            "game_id": game.game_id,
+            "fen": game.get_fen(),
+            "side_to_move": game.get_turn(),
+            "legal_moves": game.get_legal_moves(),
+            "history": game.get_history(),
+            "is_over": game.is_over(),
+            "termination": game.get_termination(),
+        }

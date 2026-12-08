@@ -17,7 +17,7 @@ def start_game() -> dict[str, object]:
 
 @mcp.tool()
 def get_game(game_id: str) -> dict[str, object]:
-    """Read the current position, legal moves, history, and status."""
+    """Read the position, legal moves, history, and whether the game has ended."""
     return game_service.get_game(game_id)
 
 
