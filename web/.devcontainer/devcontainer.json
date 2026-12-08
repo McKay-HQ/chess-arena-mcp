@@ -8,6 +8,10 @@
   "remoteUser": "node",
   "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/chess-arena-mcp,type=bind",
   "workspaceFolder": "/workspaces/chess-arena-mcp/web",
+  "mounts": [
+    "source=chess-arena-web-node-modules,target=/workspaces/chess-arena-mcp/web/node_modules,type=volume",
+    "type=volume,source=chess-arena-web-codex,target=/home/node/.codex"
+  ],
   "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {
@@ -16,6 +20,7 @@
   },
   "customizations": {
     "vscode": {
+      "extensions": ["openai.chatgpt"],
       "settings": {
         "git.openRepositoryInParentFolders": "always"
       }
