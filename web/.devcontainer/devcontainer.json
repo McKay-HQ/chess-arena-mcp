@@ -1,0 +1,24 @@
+{
+  "name": "Chess Arena Web",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "overrideCommand": true,
+  "remoteUser": "node",
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/chess-arena-mcp,type=bind",
+  "workspaceFolder": "/workspaces/chess-arena-mcp/web",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "git.openRepositoryInParentFolders": "always"
+      }
+    }
+  }
+}
