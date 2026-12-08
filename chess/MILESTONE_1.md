@@ -28,6 +28,7 @@ Connect an external AI model through an MCP-compatible host and play a standard 
 - [x] Set the Docker runtime command to `python mcp_server.py`. Built the runtime image, verified all three MCP tools over stdio using its default command, and ran all 12 tests inside the container.
 - [x] Document connecting an external client over stdio and assess Streamable HTTP for remote clients.
 - [x] Add Git and Docker build-context exclusions for local credentials and generated files.
+- [x] Apply code review fixes. The server exits with a clear error unless `CHESS_MCP_PUBLIC_HOST` is a bare hostname, `--port` sets the HTTP port, and the `mcp` minimum is 1.30, the version installed in Docker. All 17 tests passed in the runtime image with `chess/` mounted, and the server answered an HTTP `initialize` request on port 9001.
 
 ## MCP tool contract
 

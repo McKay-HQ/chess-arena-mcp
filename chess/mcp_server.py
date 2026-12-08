@@ -11,7 +11,11 @@ from game_service import GameService
 
 allowed_hosts = ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"]
 allowed_origins = ["http://127.0.0.1:*", "http://localhost:*"]
-public_host = os.environ.get("CHESS_MCP_PUBLIC_HOST")
+public_host = os.environ.get("CHESS_MCP_PUBLIC_HOST", "").strip()
+if any(char in public_host for char in ":/"):
+    raise SystemExit(
+        f"CHESS_MCP_PUBLIC_HOST must be a bare hostname such as foo.ngrok-free.app, got {public_host!r}."
+    )
 if public_host:
     allowed_hosts.append(public_host)
     allowed_origins.append(f"https://{public_host}")
@@ -51,6 +55,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address for Streamable HTTP")
+    parser.add_argument("--port", type=int, default=8000, help="Port for Streamable HTTP")
     args = parser.parse_args()
     mcp.settings.host = args.host
+    mcp.settings.port = args.port
     mcp.run(transport=args.transport)

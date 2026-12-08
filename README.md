@@ -43,6 +43,8 @@ Install the ngrok agent on the Docker host, configure your account authtoken loc
 docker run --rm -p 127.0.0.1:8000:8000 -e CHESS_MCP_PUBLIC_HOST=YOUR_NGROK_DOMAIN chess-arena-mcp python mcp_server.py --transport streamable-http --host 0.0.0.0
 ```
 
+The server listens on port 8000 by default. To use another port, add `--port` and change the container port in `-p` to match.
+
 For a test client that can send an `Authorization: Basic` header, save this ngrok Traffic Policy outside the repository as `chess-ngrok.yml`. Replace the password with a unique secret. [ngrok Basic Auth policy](https://ngrok.com/docs/gateway/traffic-policy/actions/basic-auth)
 
 ```yaml
@@ -70,6 +72,12 @@ Open `chess/` in VS Code and run **Dev Containers: Reopen in Container**. In the
 
 ```sh
 python -B -m unittest discover -v
+```
+
+To run the suite without the dev container, build the runtime image as shown above and mount `chess/` into it from the repository root. The image itself leaves out the test files.
+
+```sh
+docker run --rm -v "$PWD/chess:/app:ro" chess-arena-mcp python -B -m unittest discover -v
 ```
 
 See the [roadmap](ROADMAP.md) and [Milestone 1 checklist](chess/MILESTONE_1.md) for project status.

@@ -1,7 +1,9 @@
 """Exercise the chess tools over stdio and Streamable HTTP."""
 
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -113,3 +115,16 @@ class MCPHTTPTests(unittest.TestCase):
                 "/mcp", json={}, headers={**headers, "Origin": "https://untrusted.example"},
             )
             self.assertEqual(rejected.status_code, 403)
+
+
+class PublicHostTests(unittest.TestCase):
+    def test_rejects_public_host_that_is_not_a_bare_hostname(self) -> None:
+        for value in ("https://foo.ngrok-free.app", "foo.ngrok-free.app/", "foo.ngrok-free.app:443"):
+            with self.subTest(value=value):
+                server = subprocess.run(
+                    [sys.executable, str(Path(__file__).with_name("mcp_server.py"))],
+                    env={**os.environ, "CHESS_MCP_PUBLIC_HOST": value},
+                    stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30,
+                )
+                self.assertNotEqual(server.returncode, 0)
+                self.assertIn("must be a bare hostname", server.stderr)
