@@ -13,7 +13,8 @@ Follow the detailed implementation checklist in [chess/MILESTONE_1.md](chess/MIL
 - [x] Use `python-chess` to manage standard games and validate moves. Expose `start_game`, `get_game`, and `make_move` through a local stdio MCP server with explicit game results.
 - [ ] Connect an external model through an MCP-compatible host and play a game using the tools.
 - [x] Verify that a rejected move preserves board state and history, a legal retry continues play, and completed games report their result. Cover stalemate, promotion, and en passant.
-- [x] Document local stdio setup and the requirements for remote connectivity over Streamable HTTP.
+- [x] Verify stdio and Streamable HTTP locally and document the ngrok test setup.
+- [x] Verify a remote MCP connection through ngrok.
 
 ## Milestone 2 — Play on a persistent web board
 

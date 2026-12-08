@@ -35,11 +35,34 @@ The host launches the server and exchanges MCP messages on its standard streams.
 
 For live acceptance, ask a model in the MCP host to start a game, play Black, and wait for you to supply White's moves. Have the model read the latest state and submit each of its moves through `make_move`. Use one `game_id` until `is_over` is true. Model access is managed by the host. The automated suite verifies the protocol and chess behavior, and live model play is tracked in the [milestone checklist](chess/MILESTONE_1.md).
 
-## Remote clients and Streamable HTTP
+## Try a remote MCP connection with ngrok
 
-The current stdio server is suitable for a host that can launch a local subprocess. A client that accepts only a remote URL needs a deployed Streamable HTTP endpoint. The Python MCP SDK supports serving the same FastMCP tools over `streamable-http` with an endpoint such as `/mcp`. Remote support would require a server entry point for that transport, a reachable HTTPS URL, host and Origin validation, and authentication and access controls appropriate to the client. Test initialization, tool discovery and calls, and rejected-move recovery with the target client. [Python MCP SDK v1 documentation](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x#streamable-http-transport) · [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+Install the ngrok agent on the Docker host, configure your account authtoken locally, and copy your assigned HTTPS domain from the ngrok dashboard. Build the Docker image from the repository root using the command above. Replace `YOUR_NGROK_DOMAIN` with the hostname alone.
 
-MCP transport sessions and chess game IDs serve different purposes. A remote deployment would need one server process to retain in-memory games across requests, or shared storage to make game IDs work across workers. It would also need game-level authorization before multiple untrusted clients share a server. Streamable HTTP has been evaluated for this milestone and is pending implementation.
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 -e CHESS_MCP_PUBLIC_HOST=YOUR_NGROK_DOMAIN chess-arena-mcp python mcp_server.py --transport streamable-http --host 0.0.0.0
+```
+
+For a test client that can send an `Authorization: Basic` header, save this ngrok Traffic Policy outside the repository as `chess-ngrok.yml`. Replace the password with a unique secret. [ngrok Basic Auth policy](https://ngrok.com/docs/gateway/traffic-policy/actions/basic-auth)
+
+```yaml
+on_http_request:
+  - actions:
+      - type: basic-auth
+        config:
+          credentials:
+            - 'chess:REPLACE_WITH_A_UNIQUE_PASSWORD'
+```
+
+In a second terminal, start the tunnel with the same domain and the path to your policy file.
+
+```sh
+ngrok http http://127.0.0.1:8000 --url=https://YOUR_NGROK_DOMAIN --traffic-policy-file=PATH_TO_CHESS_NGROK_YML --inspect=false
+```
+
+Register `https://YOUR_NGROK_DOMAIN/mcp` as a Streamable HTTP server in the MCP host and configure the Basic Auth header there. Confirm that an unauthenticated request receives `401`, then run the tool verification steps above through the tunnel. If your host requires OAuth, use a compatible authorization setup before the remote test. This Basic Auth policy is for hosts that support custom headers. [ngrok Windows install](https://ngrok.com/download/windows) · [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+
+Chess games remain in memory in one server process and are shared by game ID across HTTP requests. Restarting the server clears all games. Use this tunnel for a trusted test client. Shared access for untrusted clients would require game-level authorization.
 
 ## Run the tests
 

@@ -1,4 +1,4 @@
-"""Exercise the chess tools over a real stdio connection."""
+"""Exercise the chess tools over stdio and Streamable HTTP."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,6 +7,9 @@ import unittest
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from starlette.testclient import TestClient
+
+from mcp_server import mcp
 
 
 @asynccontextmanager
@@ -73,3 +76,40 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(finished["termination"], "checkmate")
             self.assertEqual(finished["result"], "1-0")
             self.assertEqual(await call(session, "get_game", game_id=game_id), finished)
+
+
+class MCPHTTPTests(unittest.TestCase):
+    def test_http_tools_share_game_state_across_requests(self) -> None:
+        headers = {"Accept": "application/json, text/event-stream"}
+        with TestClient(mcp.streamable_http_app(), base_url="http://localhost") as client:
+            def rpc(method, params=None):
+                response = client.post(
+                    "/mcp", headers=headers,
+                    json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                return response.json()["result"]
+
+            init = rpc("initialize", {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "chess-test", "version": "1"},
+            })
+            headers["MCP-Protocol-Version"] = init["protocolVersion"]
+            tools = rpc("tools/list")["tools"]
+            self.assertEqual({tool["name"] for tool in tools}, {"start_game", "get_game", "make_move"})
+
+            initial = rpc("tools/call", {"name": "start_game"})["structuredContent"]
+            game_id = initial["game_id"]
+            move = rpc("tools/call", {
+                "name": "make_move", "arguments": {"game_id": game_id, "uci": "e2e4"},
+            })["structuredContent"]
+            current = rpc("tools/call", {
+                "name": "get_game", "arguments": {"game_id": game_id},
+            })["structuredContent"]
+            self.assertEqual(current, move)
+            self.assertEqual(current["history"], ["e4"])
+
+            rejected = client.post(
+                "/mcp", json={}, headers={**headers, "Origin": "https://untrusted.example"},
+            )
+            self.assertEqual(rejected.status_code, 403)

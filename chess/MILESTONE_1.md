@@ -43,6 +43,10 @@ The `result` marker is `*` while the game is ongoing, `1-0` for a White win, `0-
 
 - [x] Verify tool discovery, game creation, move submission, state retrieval, and recovery from a rejected move over stdio. An SDK client played a scripted game through checkmate.
 - [x] Verify explicit win and draw results, stalemate, promotion, and en passant. All 15 tests passed with `python -B -m unittest discover -v` in the chess Docker runtime environment.
+- [x] Verify the opt-in Streamable HTTP endpoint locally. All 16 tests passed in Docker, including HTTP initialization, tool discovery, game creation, move submission, state retrieval, and rejection of an untrusted Origin.
+- [x] Install ngrok on Windows and verify HTTP initialization and all three tools through the Docker port published on Windows loopback.
+- [x] Verify the ngrok HTTPS tunnel to Windows loopback port 8000. An unauthenticated request received HTTP 401. An authenticated protocol test initialized the session, discovered all three tools, created a game, submitted a move, and retrieved the updated state.
+- [x] Verify a live model can play a reply through the remote MCP server. The Codex CLI used the authenticated ngrok endpoint to submit White's `e2e4`, read the position, choose and submit Black's `e7e5`, and retrieve `1. e4 e5` under the same game ID.
 - [ ] Connect a live external model through an MCP-compatible host, play a game, and confirm it stops submitting moves after the server reports game end. Record the client and result.
 
 See the [README](../README.md) for client setup and a reproducible tool sequence.

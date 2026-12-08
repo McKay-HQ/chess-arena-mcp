@@ -1,11 +1,31 @@
-"""Expose in-memory chess games through a local stdio MCP server."""
+"""Expose in-memory chess games over stdio or Streamable HTTP."""
+
+import argparse
+import os
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from game_service import GameService
 
 
-mcp = FastMCP("Chess Arena")
+allowed_hosts = ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"]
+allowed_origins = ["http://127.0.0.1:*", "http://localhost:*"]
+public_host = os.environ.get("CHESS_MCP_PUBLIC_HOST")
+if public_host:
+    allowed_hosts.append(public_host)
+    allowed_origins.append(f"https://{public_host}")
+
+mcp = FastMCP(
+    "Chess Arena",
+    json_response=True,
+    stateless_http=True,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    ),
+)
 game_service = GameService()
 
 
@@ -28,4 +48,9 @@ def make_move(game_id: str, uci: str) -> dict[str, object]:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--transport", choices=("stdio", "streamable-http"), default="stdio")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address for Streamable HTTP")
+    args = parser.parse_args()
+    mcp.settings.host = args.host
+    mcp.run(transport=args.transport)
