@@ -1,0 +1,49 @@
+:root {
+  --square: 52px;
+  --light: #f0d9b5;
+  --dark: #b58863;
+  --frame: #5d4a36;
+  --highlight: #2f6fd0;
+  --text: #333;
+  --muted: #666;
+}
+
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--text); }
+.board-app { padding: 12px; width: max-content; }
+p { margin: 6px 0 0; }
+
+.board-frame { display: grid; grid-template-columns: 16px max-content; }
+.board { display: grid; grid-template-columns: repeat(8, var(--square)); border: 2px solid var(--frame); }
+.ranks { display: grid; grid-template-rows: repeat(8, var(--square)); padding-top: 2px; }
+.files { display: grid; grid-template-columns: repeat(8, var(--square)); padding-left: 2px; height: 18px; }
+.ranks span, .files span { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #444; }
+
+.square { position: relative; width: var(--square); height: var(--square); cursor: pointer; }
+.light { background: var(--light); }
+.dark { background: var(--dark); }
+.selected { box-shadow: inset 0 0 0 3px var(--highlight); }
+.target::after { content: ""; position: absolute; inset: 19px; border-radius: 50%; background: rgba(20, 60, 140, 0.45); }
+
+.piece { display: block; }
+.piece svg { display: block; width: 100%; height: 100%; }
+.square .piece { position: absolute; inset: 2px; }
+.mirrored { transform: scaleX(-1); }
+
+.material { display: flex; align-items: center; height: 22px; padding-left: 18px; font-size: 13px; color: #444; }
+.material .piece { width: 20px; height: 20px; margin-right: -4px; }
+.material .lead { margin-left: 8px; font-weight: 600; }
+
+.promotion { display: flex; gap: 4px; align-items: center; margin-top: 8px; font-size: 14px; }
+.promotion button { width: 44px; height: 44px; padding: 2px; border: 1px solid #999; border-radius: 4px; background: var(--light); cursor: pointer; }
+
+.info { font-size: 14px; }
+.status { font-size: 12px; color: var(--muted); }
+
+.moves { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; column-gap: 10px; max-width: 434px; max-height: 66px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+.moves .number { color: #888; }
+
+.export { margin-top: 8px; max-width: 434px; }
+.export textarea { width: 100%; box-sizing: border-box; height: 96px; font: 12px ui-monospace, monospace; }
+
+.actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.actions button { font-size: 12px; padding: 3px 8px; cursor: pointer; }

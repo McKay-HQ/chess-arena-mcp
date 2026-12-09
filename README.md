@@ -111,4 +111,22 @@ To run the suite without the dev container, build the runtime image as shown abo
 docker run --rm -v "$PWD/chess:/app:ro" chess-arena-mcp python -B -m unittest discover -v
 ```
 
+## Build the board
+
+The interactive board's source is in `web/`: React and TypeScript, built by Vite into one self-contained HTML file, as MCP Apps require. Open `web/` in VS Code and run **Dev Containers: Reopen in Container**. In the container terminal, run:
+
+```sh
+npm install
+npm test
+npm run build
+```
+
+The build writes `web/dist/index.html`. To ship it, copy it into the chess server from the repository root, then rebuild the chess image.
+
+```sh
+cp web/dist/index.html chess/ui/board.html
+```
+
+The chess server serves `chess/ui/board.html` as is and does not depend on `web/`. The copied file is generated, so review changes in `web/src/`.
+
 See the [roadmap](ROADMAP.md) and [Milestone 1 checklist](chess/MILESTONE_1.md) for project status.
