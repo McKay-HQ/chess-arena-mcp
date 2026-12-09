@@ -3,7 +3,7 @@
 ## Project context
 
 - At the start of each new project session, read `ROADMAP.md` from the repository root to identify the active milestone, then read its linked checklist. From `chess/`, the roadmap is at `../ROADMAP.md`. Read any other Markdown instructions, checklists, and skill files relevant to the task. Follow any component-specific `AGENTS.md` in scope.
-- `chess/` owns game state, move validation, and the MCP tools. `web/` owns the browser UI. `analysis/` owns engine analysis and evaluation. Clients use the chess backend as the source of truth.
+- `chess/` owns game state, move validation, the MCP tools, and the in-chat board served as an MCP App. `web/` provides a Node dev container for board frontend work. `analysis/` owns engine analysis and evaluation. Clients use the chess backend as the source of truth.
 - When the dev container opens only `chess/`, use its local instructions and milestone checklist to resume.
 
 ## Working on changes

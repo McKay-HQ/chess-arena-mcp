@@ -65,4 +65,4 @@ Open the host `chess/` folder in VS Code and run **Dev Containers: Reopen in Con
 
 Read this file, inspect the current code and Git status, run the relevant checks, and continue from the first unfinished item. Update the checklist with verified results and leave a short note if work is blocked.
 
-The browser UI, independently connected agents sharing a game, Stockfish analysis, model comparisons, and PGN retrieval are follow-up milestones.
+The in-chat board, independently connected agents sharing a game, Stockfish analysis, model comparisons, and PGN retrieval are follow-up milestones.

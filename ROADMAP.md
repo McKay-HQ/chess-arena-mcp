@@ -4,7 +4,7 @@
 
 Play chess against a model on a responsive board that stays in place between moves. Let other agents play through the same game tools. Use Stockfish to review moves and compare model behavior under repeatable conditions.
 
-The root coordinates three areas. `chess/` owns game state, rules, and MCP. `web/` owns the interactive board. `analysis/` is the planned home for Stockfish integration and evaluation. Each can evolve independently. Decide how to run or deploy them as the need arises.
+The root coordinates three areas. `chess/` owns game state, rules, and MCP, and serves the interactive board as an MCP App that the AI client renders in the chat. `web/` provides a Node dev container for board frontend work if the board needs a build step. `analysis/` is the planned home for Stockfish integration and evaluation. Each can evolve independently. Decide how to run or deploy them as the need arises.
 
 ## Milestone 1 — Play through an external MCP client
 
@@ -16,13 +16,15 @@ Follow the detailed implementation checklist in [chess/MILESTONE_1.md](chess/MIL
 - [x] Verify stdio and Streamable HTTP locally and document the ngrok test setup.
 - [x] Verify a remote MCP connection through ngrok.
 
-## Milestone 2 — Play on a persistent web board
+## Milestone 2 — Play on an interactive board in the chat
+
+Serve the board as an [MCP App](https://modelcontextprotocol.io/docs/extensions/apps): a `ui://` HTML resource linked from a tool, rendered by the host in a sandboxed iframe. The board reads and changes the game only through the existing MCP tools, so the server stays the source of truth.
 
 - [x] Build the web dev container and verify Node 22, npm, Git, and write access to the dependency volume for the non-root development user.
-
-- [ ] Connect the browser to a running chess backend. Reuse the same move validation and state contract as the MCP tools.
-- [ ] Render the board once and update it in place after each accepted move. Support legal-move highlights, promotion selection, move history, and game result.
-- [ ] Play a game in the browser and verify that a rejection leaves the displayed board consistent with the server. Reconnect and reload the current game while the backend is running.
+- [x] Spike the board in Claude Desktop over stdio. A `show_board` tool rendered an HTML board, a clicked move reached `make_move`, the board asked Claude for a reply, and the same board updated in place after Claude's move. Claude Desktop places the board's message in the input box, so the player presses Enter to hand Claude the turn. The spike is on the `spike/mcp-apps-board` branch.
+- [ ] Build the board from the spike with tests. Support legal-move highlights, promotion selection, orientation for the side being played, move history, and game result.
+- [ ] Play a full game against Claude on the board. Verify that a rejected move leaves the board consistent with the server.
+- [ ] Verify the board in a remote host, such as ChatGPT or claude.ai, through Streamable HTTP and ngrok. Choose an authentication approach for hosts that cannot send custom headers.
 
 ## Milestone 3 — Support other agents and models
 
