@@ -11,7 +11,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
 from starlette.testclient import TestClient
 
-from auth import AuthConfig, Auth0TokenVerifier, check_canonical
+from auth_config import AuthConfig
+from token_verifier import Auth0TokenVerifier
 
 ISSUER = "https://chess-test.us.auth0.com/"
 RESOURCE = "https://chess.example/mcp"
@@ -67,12 +68,6 @@ class TokenVerifierTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertIsNone(self.verify(token))
 
-    def test_resource_url_must_be_canonical(self) -> None:
-        check_canonical(RESOURCE)
-        for url in ("http://chess.example/mcp", "https://Chess.example/mcp", "https://chess.example/mcp/",
-                    "https://chess.example:443/mcp", "https://chess.example/mcp#x"):
-            with self.subTest(url), self.assertRaises(SystemExit):
-                check_canonical(url)
 
 
 class ServerAuthTests(unittest.TestCase):
@@ -112,17 +107,28 @@ class ServerAuthTests(unittest.TestCase):
         with self.client() as client:
             for path in ("/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"):
                 with self.subTest(path):
-                    response = client.get(path)
+                    response = client.get(path, headers={"Origin": "https://inspector.example"})
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual({k: response.json()[k] for k in expected}, expected)
+                    self.assertEqual(response.headers["access-control-allow-origin"], "*")
 
 
 class AuthConfigTests(unittest.TestCase):
-    def test_auth_stays_off_without_settings_and_needs_both_to_turn_on(self) -> None:
-        from auth import auth_config_from_env
+    def from_env(self, **env: str) -> AuthConfig | None:
+        with mock.patch.dict("os.environ", env, clear=True):
+            return AuthConfig.from_env()
 
-        with mock.patch.dict("os.environ", {}, clear=True):
-            self.assertIsNone(auth_config_from_env())
-        with mock.patch.dict("os.environ", {"AUTH0_DOMAIN": "chess-test.us.auth0.com"}, clear=True):
-            with self.assertRaises(SystemExit):
-                auth_config_from_env()
+    def test_auth_stays_off_without_settings_and_needs_both_to_turn_on(self) -> None:
+        self.assertIsNone(self.from_env())
+        config = self.from_env(AUTH0_DOMAIN="chess-test.us.auth0.com", MCP_RESOURCE_URL=RESOURCE, REQUIRED_SCOPES="a, b")
+        self.assertEqual(config, AuthConfig(ISSUER, RESOURCE, ["a", "b"]))
+        for env in ({"AUTH0_DOMAIN": "chess-test.us.auth0.com"}, {"MCP_RESOURCE_URL": RESOURCE},
+                    {"AUTH0_DOMAIN": "https://chess-test.us.auth0.com", "MCP_RESOURCE_URL": RESOURCE}):
+            with self.subTest(env), self.assertRaises(SystemExit):
+                self.from_env(**env)
+
+    def test_resource_url_must_be_canonical(self) -> None:
+        for url in ("http://chess.example/mcp", "https://Chess.example/mcp", "https://chess.example/mcp/",
+                    "https://chess.example:443/mcp", "https://chess.example/mcp#x", "https://chess.example/mcp?x=1"):
+            with self.subTest(url), self.assertRaises(SystemExit):
+                self.from_env(AUTH0_DOMAIN="chess-test.us.auth0.com", MCP_RESOURCE_URL=url)

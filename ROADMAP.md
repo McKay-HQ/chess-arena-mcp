@@ -34,8 +34,11 @@ Serve the board as an [MCP App](https://modelcontextprotocol.io/docs/extensions/
 
 ## Milestone 3 — Support other agents and models
 
+- [ ] Reorganize the server before adding to it. Rename `chess/` to `chess_server/`, because a folder or package named `chess` would hide python-chess's `chess` module (and `mcp` would hide the MCP SDK). Group its modules into packages, such as `game/`, `auth/` and `board/`, with tests alongside, keeping one class per file. Update the imports, the dev container, the Dockerfile and `docker build` commands, AGENTS.md, README, ROADMAP, `MILESTONE_1.md`, the board copy path, and the Claude Desktop config.
+
 - [ ] Let independently connected clients join the same game through a shared backend. Preserve the tool names and structured game responses from Milestone 1.
 - [ ] Track player roles and turns. Reject wrong-turn and stale submissions so two clients cannot accidentally advance the same position twice.
+- [ ] Make the board optional on the server. Move the board resource, its URI and `show_board`'s UI link out of `mcp_server.py` into one board view that the server registers only when `ui/board.html` is present. Today the server reads `board.html` at startup and cannot start without it, even for clients that use only the tools.
 - [ ] Record the players in PGN export. Fill the `White` and `Black` headers from the player roles, such as the user and the model, instead of `?`, so saved games show who played each side.
 - [ ] Add model selection through a client-side provider interface. Demonstrate the same game tools with a second client or model. Add model-vs-model play after human-vs-model play is stable.
 

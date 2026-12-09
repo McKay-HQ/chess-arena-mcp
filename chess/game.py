@@ -13,12 +13,14 @@ class Game:
         """Start from the standard position, or from a FEN, raising ValueError if the FEN is malformed or illegal."""
         self._game_id = game_id
         self._board = chess.Board(fen) if fen else chess.Board()
-        status = self._board.status()
-        if status:
-            problems = ", ".join(flag.name.replace("_", " ").lower() for flag in chess.Status if flag and flag in status)
-            raise ValueError(f"Illegal position: {problems}.")
+        if not self._board.is_valid():
+            raise ValueError(f"Illegal position: {self._position_problems()}.")
         self._resigned: chess.Color | None = None
         self._started = date.today()
+
+    def _position_problems(self) -> str:
+        """Name what makes the position illegal, such as 'no black king', so the sender can fix its FEN."""
+        return ", ".join(flag.name.replace("_", " ").lower() for flag in self._board.status())
 
     @property
     def game_id(self) -> str:
