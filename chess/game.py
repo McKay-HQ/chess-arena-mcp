@@ -13,6 +13,7 @@ class Game:
         self._game_id = game_id
         self._board = chess.Board()
         self._resigned: chess.Color | None = None
+        self._started = date.today()
 
     @property
     def game_id(self) -> str:
@@ -64,14 +65,16 @@ class Game:
         return history
 
     def get_pgn(self) -> str:
-        """Return the game as PGN, with its result and the reason it ended."""
+        """Return the game as PGN, with its start date, result, and the reason it ended as a closing comment."""
         pgn = chess.pgn.Game.from_board(self._board)
         pgn.headers["Event"] = "Chess Arena"
-        pgn.headers["Date"] = date.today().strftime("%Y.%m.%d")
+        pgn.headers["Date"] = self._started.strftime("%Y.%m.%d")
         pgn.headers["Result"] = self.get_result()
         termination = self.get_termination()
         if termination is not None:
-            pgn.headers["Termination"] = termination
+            # The PGN standard's Termination tag uses "normal" for any over-the-board ending.
+            pgn.headers["Termination"] = "normal"
+            pgn.end().comment = termination.replace("_", " ")
         return str(pgn)
 
     def get_legal_moves(self) -> list[str]:

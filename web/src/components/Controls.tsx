@@ -1,34 +1,41 @@
 import { useState } from "react";
-import type { App } from "@modelcontextprotocol/ext-apps";
 
-const MODE_LABELS: Record<string, string> = { pip: "Keep board in view", fullscreen: "Fullscreen", inline: "Back to chat" };
+export type DisplayMode = "inline" | "fullscreen" | "pip";
+
+const MODE_LABELS: Record<DisplayMode, string> = { pip: "Keep board in view", fullscreen: "Fullscreen", inline: "Back to chat" };
 
 interface ControlsProps {
-  app: App;
+  /** Display modes the host offers, and the current one, from the host context. */
+  available: DisplayMode[];
+  mode: DisplayMode;
   onFlip: () => void;
+  onRequestMode: (mode: DisplayMode) => Promise<void>;
 }
 
 /** Flip the board, and switch among the display modes the host offers. */
-export function Controls({ app, onFlip }: ControlsProps) {
-  const context = app.getHostContext();
-  const available = context?.availableDisplayModes ?? [];
-  const [mode, setMode] = useState<string>(context?.displayMode ?? "inline");
+export function Controls({ available, mode, onFlip, onRequestMode }: ControlsProps) {
+  const [failure, setFailure] = useState("");
 
-  async function requestMode(next: "inline" | "fullscreen" | "pip") {
-    const result = await app.requestDisplayMode({ mode: next });
-    setMode(result.mode);
+  async function request(next: DisplayMode) {
+    setFailure("");
+    try {
+      await onRequestMode(next);
+    } catch {
+      setFailure(`The host did not switch to ${MODE_LABELS[next].toLowerCase()}.`);
+    }
   }
 
   return (
     <div className="actions">
       <button onClick={onFlip}>Flip board</button>
       {available
-        .filter((next) => next !== mode && MODE_LABELS[next])
+        .filter((next) => next !== mode)
         .map((next) => (
-          <button key={next} onClick={() => requestMode(next)}>
+          <button key={next} onClick={() => request(next)}>
             {MODE_LABELS[next]}
           </button>
         ))}
+      <span>{failure}</span>
     </div>
   );
 }

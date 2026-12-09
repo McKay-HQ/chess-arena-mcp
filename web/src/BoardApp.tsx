@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import { useApp } from "@modelcontextprotocol/ext-apps/react";
 import { Board } from "./components/Board";
-import { Controls } from "./components/Controls";
+import { Controls, type DisplayMode } from "./components/Controls";
 import { MaterialRow } from "./components/MaterialRow";
 import { MoveList } from "./components/MoveList";
 import { PgnExport } from "./components/PgnExport";
@@ -10,14 +11,16 @@ import { useGame } from "./useGame";
 
 export function BoardApp() {
   const [shown, setShown] = useState<ToolResponse | null>(null);
+  const [hostContext, setHostContext] = useState<McpUiHostContext>({});
   const { app, isConnected, error } = useApp({
     appInfo: { name: "chess-arena-board", version: "0.1.0" },
     capabilities: {},
     onAppCreated: (created) => {
       created.ontoolresult = (result) => setShown((result.structuredContent as ToolResponse | undefined) ?? null);
+      created.onhostcontextchanged = (changes) => setHostContext((current) => ({ ...current, ...changes }));
     },
   });
-  const { game, playerSide, notice, stalled, opponentsTurn, pgn, receive, play } = useGame(app);
+  const { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play } = useGame(app);
   const [bottomSide, setBottomSide] = useState<Side>("white");
 
   useEffect(() => {
@@ -25,6 +28,19 @@ export function BoardApp() {
   }, [shown, receive]);
 
   useEffect(() => setBottomSide(playerSide), [playerSide]);
+
+  useEffect(() => {
+    if (isConnected && app) setHostContext((current) => ({ ...app.getHostContext(), ...current }));
+  }, [isConnected, app]);
+
+  const requestMode = useCallback(
+    async (mode: DisplayMode) => {
+      if (!app) return;
+      const result = await app.requestDisplayMode({ mode });
+      setHostContext((current) => ({ ...current, displayMode: result.mode }));
+    },
+    [app],
+  );
 
   if (error) return <p className="status">Could not connect: {error.message}</p>;
   if (!isConnected || !app) return <p className="status">Connecting…</p>;
@@ -38,7 +54,7 @@ export function BoardApp() {
         legalMoves={game.legal_moves}
         bottomSide={bottomSide}
         playerSide={playerSide}
-        interactive={!game.is_over && game.side_to_move === playerSide}
+        interactive={!game.is_over && !pending && game.side_to_move === playerSide}
         onMove={play}
       />
       <MaterialRow fen={game.fen} side={bottomSide} />
@@ -46,7 +62,12 @@ export function BoardApp() {
       <p className="status">{status(game, opponentsTurn, stalled)}</p>
       <MoveList history={game.history} />
       {pgn && <PgnExport pgn={pgn} />}
-      <Controls app={app} onFlip={() => setBottomSide(otherSide)} />
+      <Controls
+        available={(hostContext.availableDisplayModes ?? []) as DisplayMode[]}
+        mode={(hostContext.displayMode ?? "inline") as DisplayMode}
+        onFlip={() => setBottomSide(otherSide)}
+        onRequestMode={requestMode}
+      />
     </main>
   );
 }
@@ -57,7 +78,7 @@ function lastMove(game: GameState): string {
 
 function status(game: GameState, opponentsTurn: boolean, stalled: boolean): string {
   if (game.is_over) return `Game over: ${game.termination}, ${game.result}`;
-  if (stalled) return "Stopped waiting. Ask the model to show the board again.";
+  if (opponentsTurn && stalled) return "Stopped waiting. Ask the model to show the board again.";
   if (opponentsTurn) return "Waiting for the opponent's move…";
   return "Your move";
 }

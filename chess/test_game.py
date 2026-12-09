@@ -1,6 +1,8 @@
 """Tests for the in-memory chess game state."""
 
+from datetime import date
 import unittest
+from unittest.mock import patch
 
 import chess
 
@@ -8,6 +10,12 @@ from game import Game
 
 
 class GameTests(unittest.TestCase):
+    def test_pgn_date_is_the_day_the_game_started(self) -> None:
+        with patch("game.date") as fake_date:
+            fake_date.today.return_value = date(2026, 12, 8)
+            game = Game("test-game")
+        self.assertIn('[Date "2026.12.08"]', game.get_pgn())
+
     def test_initial_state(self) -> None:
         game = Game("test-game")
 

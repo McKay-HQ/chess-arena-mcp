@@ -58,7 +58,7 @@ Run the tests from `chess/` with `python -B -m unittest discover -v`.
 4. Deliberately submit the illegal move `e7e4`. Expect `error.code` to be `invalid_move` and check that the FEN and history match the previous `get_game` response.
 5. Retry with `f7f6`, then play `d2d4`, `g7g5`, and `d1h5` in order. The final response has `is_over: true`, `termination: "checkmate"`, and `result: "1-0"`.
 6. Start another game and call `resign` with its `game_id` and `side` set to `white`. Expect `termination: "resignation"`, `result: "0-1"`, and no legal moves.
-7. Call `get_pgn` with the same `game_id`. Expect PGN text with `[Result "0-1"]` and `[Termination "resignation"]`, ready to paste into an analysis tool.
+7. Call `get_pgn` with the same `game_id`. Expect PGN text with `[Result "0-1"]`, `[Termination "normal"]`, and a closing `{ resignation }` comment, ready to paste into an analysis tool.
 
 ### Why rejected moves are not tool errors
 

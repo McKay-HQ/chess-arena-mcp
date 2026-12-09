@@ -129,16 +129,16 @@ class GameServiceTests(unittest.TestCase):
         pgn = self.service.get_pgn(mated)["pgn"]
         self.assertIn('[Event "Chess Arena"]', pgn)
         self.assertIn('[Result "0-1"]', pgn)
-        self.assertIn('[Termination "checkmate"]', pgn)
-        self.assertTrue(pgn.endswith("1. f3 e5 2. g4 Qh4# 0-1"))
+        self.assertIn('[Termination "normal"]', pgn)
+        self.assertTrue(pgn.endswith("1. f3 e5 2. g4 Qh4# { checkmate } 0-1"))
 
         resigned = self.service.start_game()["game_id"]
         self.service.make_move(resigned, "e2e4")
         self.service.resign(resigned, "white")
         pgn = self.service.get_pgn(resigned)["pgn"]
         self.assertIn('[Result "0-1"]', pgn)
-        self.assertIn('[Termination "resignation"]', pgn)
-        self.assertTrue(pgn.endswith("1. e4 0-1"))
+        self.assertIn('[Termination "normal"]', pgn)
+        self.assertTrue(pgn.endswith("1. e4 { resignation } 0-1"))
 
         ongoing = self.service.start_game()["game_id"]
         self.service.make_move(ongoing, "e2e4")

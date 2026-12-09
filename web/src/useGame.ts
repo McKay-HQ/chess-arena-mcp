@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import { callGameTool, handTurnToModel } from "./host";
+import { isNewerState } from "./game/sync";
 import { isGameState, type GameState, type Side, type ToolResponse } from "./game/types";
 
 const POLL_MS = 2000;
@@ -15,11 +16,15 @@ export function useGame(app: App | null) {
   const [playerSide, setPlayerSide] = useState<Side>("white");
   const [notice, setNotice] = useState<string | null>(null);
   const [stalled, setStalled] = useState(false);
+  const [pending, setPending] = useState(false);
   const [pgn, setPgn] = useState<string | null>(null);
+  const latest = useRef<GameState | null>(null);
 
   const receive = useCallback((response: ToolResponse) => {
     if (isGameState(response)) {
+      latest.current = response;
       setGame(response);
+      setStalled(false);
       if (response.player_side) setPlayerSide(response.player_side);
     }
     setNotice(response.error ? (response.error.message ?? response.error.code) : null);
@@ -27,46 +32,66 @@ export function useGame(app: App | null) {
 
   const opponentsTurn = game !== null && !game.is_over && game.side_to_move !== playerSide;
 
+  // Poll while the game is in progress, on either side's turn, so changes made from the chat
+  // (a resignation, a move played for the user) reach the board. One request at a time, and
+  // responses that arrive after the effect is cleaned up are dropped.
   useEffect(() => {
-    if (!app || !game || !opponentsTurn) return;
-    setStalled(false);
+    if (!app || !game || game.is_over) return;
+    let alive = true;
     let polls = 0;
-    const timer = setInterval(async () => {
-      if (++polls > MAX_POLLS) {
-        clearInterval(timer);
-        setStalled(true);
-        return;
-      }
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (++polls > MAX_POLLS) return setStalled(true);
       try {
-        const latest = await callGameTool(app, "get_game", { game_id: game.game_id });
-        if (isGameState(latest) && (latest.history.length !== game.history.length || latest.is_over)) receive(latest);
+        const response = await callGameTool(app, "get_game", { game_id: game.game_id });
+        if (alive && isGameState(response) && isNewerState(response, latest.current)) receive(response);
       } catch (error) {
-        setNotice(String(error));
+        if (alive) setNotice(String(error));
       }
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [app, game, opponentsTurn, receive]);
+      if (alive) timer = setTimeout(poll, POLL_MS);
+    };
+    timer = setTimeout(poll, POLL_MS);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [app, game, receive]);
 
   useEffect(() => {
+    setPgn(null);
     if (!app || !game?.is_over) return;
+    let alive = true;
     callGameTool(app, "get_pgn", { game_id: game.game_id })
-      .then((response) => setPgn("pgn" in response ? String(response.pgn) : null))
-      .catch((error) => setNotice(String(error)));
+      .then((response) => {
+        if (alive && "pgn" in response) setPgn(String(response.pgn));
+      })
+      .catch((error) => alive && setNotice(String(error)));
+    return () => {
+      alive = false;
+    };
   }, [app, game?.game_id, game?.is_over]);
 
   const play = useCallback(
     async (uci: string) => {
-      if (!app || !game) return;
+      if (!app || !game || pending) return;
+      setPending(true);
       try {
         const response = await callGameTool(app, "make_move", { game_id: game.game_id, uci });
         receive(response);
-        if (isGameState(response) && !response.error) await handTurnToModel(app, response, uci);
+        if (!isGameState(response) || response.error) return;
+        try {
+          await handTurnToModel(app, response, uci);
+        } catch {
+          setNotice("Your move was played, but the board could not message the model. Ask it to make its move.");
+        }
       } catch (error) {
         setNotice(String(error));
+      } finally {
+        setPending(false);
       }
     },
-    [app, game, receive],
+    [app, game, pending, receive],
   );
 
-  return { game, playerSide, notice, stalled, opponentsTurn, pgn, receive, play };
+  return { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play };
 }
