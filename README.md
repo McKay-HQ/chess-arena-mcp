@@ -59,6 +59,7 @@ Run the tests from `chess/` with `python -B -m unittest discover -v`.
 5. Retry with `f7f6`, then play `d2d4`, `g7g5`, and `d1h5` in order. The final response has `is_over: true`, `termination: "checkmate"`, and `result: "1-0"`.
 6. Start another game and call `resign` with its `game_id` and `side` set to `white`. Expect `termination: "resignation"`, `result: "0-1"`, and no legal moves.
 7. Call `get_pgn` with the same `game_id`. Expect PGN text with `[Result "0-1"]`, `[Termination "normal"]`, and a closing `{ resignation }` comment, ready to paste into an analysis tool.
+8. Call `start_game` with `fen` set to `rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1`. Expect Black to move, an empty history, `initial_fen` equal to that FEN, and `custom_start: true`. A standard game reports the standard `initial_fen` and `custom_start: false`. `history` always lists the moves played since `initial_fen`. After `e7e5`, `get_pgn` includes `[SetUp "1"]` and the starting `[FEN ...]` and ends with `1... e5 *`. A malformed or illegal FEN returns `error.code` `invalid_fen` and starts no game.
 
 ### Why rejected moves are not tool errors
 

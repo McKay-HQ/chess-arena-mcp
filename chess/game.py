@@ -9,9 +9,14 @@ import chess.pgn
 class Game:
     """A single chess game, independent of MCP and model providers."""
 
-    def __init__(self, game_id: str) -> None:
+    def __init__(self, game_id: str, fen: str | None = None) -> None:
+        """Start from the standard position, or from a FEN, raising ValueError if the FEN is malformed or illegal."""
         self._game_id = game_id
-        self._board = chess.Board()
+        self._board = chess.Board(fen) if fen else chess.Board()
+        status = self._board.status()
+        if status:
+            problems = ", ".join(flag.name.replace("_", " ").lower() for flag in chess.Status if flag and flag in status)
+            raise ValueError(f"Illegal position: {problems}.")
         self._resigned: chess.Color | None = None
         self._started = date.today()
 
@@ -55,8 +60,12 @@ class Game:
         """Return the current position in FEN notation."""
         return self._board.fen()
 
+    def get_initial_fen(self) -> str:
+        """Return the FEN the game started from, which is the standard start unless one was given."""
+        return self._board.root().fen()
+
     def get_history(self) -> list[str]:
-        """Return the played moves in SAN notation."""
+        """Return the moves played since the initial FEN, in SAN notation."""
         history: list[str] = []
         replay_board = self._board.root()
         for move in self._board.move_stack:

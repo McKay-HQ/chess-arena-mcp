@@ -44,14 +44,21 @@ BOARD_URI = f"ui://chess-arena/board-{hashlib.sha256(BOARD_HTML.read_bytes()).he
 
 
 @mcp.tool()
-def start_game() -> dict[str, object]:
-    """Start a standard chess game and return its ID and initial state."""
-    return game_service.start_game()
+def start_game(fen: str = "") -> dict[str, object]:
+    """Start a chess game and return its ID and initial state.
+
+    Leave fen empty for the standard starting position, or pass a FEN to start from that position.
+    """
+    return game_service.start_game(fen or None)
 
 
 @mcp.tool()
 def get_game(game_id: str) -> dict[str, object]:
-    """Read the position, legal moves, history, game result, and termination reason."""
+    """Read the position, legal moves, history, game result, and termination reason.
+
+    history lists the moves played since initial_fen, which is not necessarily the standard start;
+    custom_start is true when it differs.
+    """
     return game_service.get_game(game_id)
 
 

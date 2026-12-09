@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { numberedMoves } from "../game/moves";
 
-export function MoveList({ history }: { history: string[] }) {
+export function MoveList({ history, fen }: { history: string[]; fen: string }) {
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -10,7 +10,7 @@ export function MoveList({ history }: { history: string[] }) {
 
   return (
     <ol className="moves" ref={list}>
-      {numberedMoves(history).map(({ number, white, black }) => (
+      {numberedMoves(history, fen).map(({ number, white, black }) => (
         <li key={number}>
           <span className="number">{number}.</span> {white} {black}
         </li>

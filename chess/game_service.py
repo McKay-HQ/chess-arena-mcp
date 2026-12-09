@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+import chess
+
 from game import Game
 from game_manager import GameManager
 
@@ -12,8 +14,11 @@ class GameService:
     def __init__(self) -> None:
         self._game_manager = GameManager()
 
-    def start_game(self) -> dict[str, object]:
-        game = self._game_manager.create_game()
+    def start_game(self, fen: str | None = None) -> dict[str, object]:
+        try:
+            game = self._game_manager.create_game(fen)
+        except ValueError as exc:
+            return {"error": {"code": "invalid_fen", "message": f"{exc} Pass a legal FEN, or none for the standard start."}}
         return self._game_state(game)
 
     def get_game(self, game_id: str) -> dict[str, object]:
@@ -61,6 +66,8 @@ class GameService:
         return {
             "game_id": game.game_id,
             "fen": game.get_fen(),
+            "initial_fen": game.get_initial_fen(),
+            "custom_start": game.get_initial_fen() != chess.STARTING_FEN,
             "side_to_move": game.get_turn(),
             "legal_moves": game.get_legal_moves(),
             "history": game.get_history(),

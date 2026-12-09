@@ -66,7 +66,7 @@ export function BoardApp() {
           <span>If asked, choose Allow once.</span>
         </div>
       )}
-      <MoveList history={game.history} />
+      <MoveList history={game.history} fen={game.fen} />
       {pgn && <PgnExport pgn={pgn} />}
       <Controls
         available={(hostContext.availableDisplayModes ?? []) as DisplayMode[]}

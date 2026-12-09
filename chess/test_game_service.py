@@ -47,6 +47,54 @@ class GameServiceTests(unittest.TestCase):
         self.assertEqual(self.service.get_game(first["game_id"]), updated)
         self.assertEqual(self.service.get_game(second["game_id"]), second)
 
+    def test_standard_start_reports_the_standard_initial_fen(self) -> None:
+        state = self.service.start_game()
+        self.assertEqual((state["initial_fen"], state["custom_start"], state["history"]), (chess.STARTING_FEN, False, []))
+
+    def test_start_from_fen_reports_the_start_and_history_since_it(self) -> None:
+        fen = "rnbqkbnr/pppp1ppp/8/8/4Pp2/8/PPPP2PP/RNBQKBNR w KQkq - 0 3"  # King's Gambit Accepted
+        state = self.service.start_game(fen)
+        self.assertEqual((state["fen"], state["initial_fen"], state["custom_start"], state["history"]), (fen, fen, True, []))
+
+        state = self.service.make_move(state["game_id"], "g1f3")
+        self.assertEqual(state["history"], ["Nf3"])
+        self.assertEqual(self.service.get_game(state["game_id"]), state)
+
+    def test_start_with_black_to_move_numbers_from_the_fen(self) -> None:
+        fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 3"
+        state = self.service.make_move(self.service.start_game(fen)["game_id"], "e7e5")
+        self.assertEqual(state["history"], ["e5"])
+        pgn = self.service.get_pgn(state["game_id"])["pgn"]
+        self.assertIn('[SetUp "1"]', pgn)
+        self.assertIn(f'[FEN "{fen}"]', pgn)
+        self.assertTrue(pgn.endswith("3... e5 *"))
+
+    def test_history_replayed_on_initial_fen_reaches_the_current_fen(self) -> None:
+        state = self.service.start_game("rnbqkbnr/pppp1ppp/8/8/4Pp2/8/PPPP2PP/RNBQKBNR w KQkq - 0 3")
+        for uci in ("g1f3", "g7g5", "f1c4", "g5g4"):
+            state = self.service.make_move(state["game_id"], uci)
+        board = chess.Board(state["initial_fen"])
+        for san in state["history"]:
+            board.push_san(san)
+        self.assertEqual(board.fen(), state["fen"])
+
+    def test_start_from_fen_rejects_malformed_and_illegal_positions(self) -> None:
+        for fen, detail in (
+            ("not a fen", "expected"),
+            ("8/8/8/8/8/8/8/K7 w - - 0 1", "no black king"),
+            ("4k3/8/8/8/8/8/8/K3Q3 w - - 0 1", "opposite check"),
+        ):
+            with self.subTest(fen=fen):
+                state = self.service.start_game(fen)
+                self.assertNotIn("game_id", state)
+                self.assertEqual(state["error"]["code"], "invalid_fen")
+                self.assertIn(detail, state["error"]["message"])
+
+    def test_start_from_a_finished_position_reports_it_over(self) -> None:
+        state = self.service.start_game("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")
+        self.assertIs(state["is_over"], True)
+        self.assertEqual((state["termination"], state["result"], state["legal_moves"]), ("stalemate", "1/2-1/2", []))
+
     def test_unknown_game_is_rejected(self) -> None:
         message = "No game with ID 'missing'. Call start_game to create one."
         expected = {"game_id": "missing", "error": {"code": "unknown_game", "message": message}}

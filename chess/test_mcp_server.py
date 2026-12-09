@@ -38,19 +38,20 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
         async with connect() as session:
             tools = await session.list_tools()
             expected = {
-                "start_game": set(),
+                "start_game": {"fen"},
                 "get_game": {"game_id"},
                 "make_move": {"game_id", "uci"},
                 "get_pgn": {"game_id"},
                 "resign": {"game_id", "side"},
                 "show_board": {"game_id", "side"},
             }
+            optional = {"fen"}
             self.assertEqual({tool.name for tool in tools.tools}, expected.keys())
             for tool in tools.tools:
                 with self.subTest(tool=tool.name):
                     properties = tool.inputSchema.get("properties", {})
                     self.assertEqual(properties.keys(), expected[tool.name])
-                    self.assertEqual(set(tool.inputSchema.get("required", [])), expected[tool.name])
+                    self.assertEqual(set(tool.inputSchema.get("required", [])), expected[tool.name] - optional)
                     for schema in properties.values():
                         self.assertEqual(schema["type"], "string")
 

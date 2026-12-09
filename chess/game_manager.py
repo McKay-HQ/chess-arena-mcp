@@ -9,9 +9,9 @@ class GameManager:
     def __init__(self) -> None:
         self._games: dict[str, Game] = {}
 
-    def create_game(self) -> Game:
+    def create_game(self, fen: str | None = None) -> Game:
         game_id = uuid4().hex
-        game = Game(game_id)
+        game = Game(game_id, fen)
         self._games[game_id] = game
         return game
 

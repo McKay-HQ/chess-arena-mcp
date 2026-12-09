@@ -14,11 +14,20 @@ export interface MovePair {
   black?: string;
 }
 
-/** Group a SAN history into numbered White and Black pairs. */
-export function numberedMoves(history: string[]): MovePair[] {
+/**
+ * Group a SAN history into numbered White and Black pairs. The current FEN gives the move number and side
+ * to move, so a game started from a set position, even with Black to move, keeps its numbering.
+ */
+export function numberedMoves(history: string[], fen: string): MovePair[] {
+  const [, turn, , , , fullmove] = fen.split(" ");
+  const ply = (Number(fullmove) - 1) * 2 + (turn === "b" ? 1 : 0);
   const pairs: MovePair[] = [];
-  for (let i = 0; i < history.length; i += 2) {
-    pairs.push({ number: i / 2 + 1, white: history[i], black: history[i + 1] });
-  }
+  history.forEach((move, i) => {
+    const at = ply - history.length + i;
+    const number = Math.floor(at / 2) + 1;
+    if (at % 2 === 1 && pairs.length) pairs[pairs.length - 1].black = move;
+    else if (at % 2 === 1) pairs.push({ number, white: "…", black: move });
+    else pairs.push({ number, white: move });
+  });
   return pairs;
 }

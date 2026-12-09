@@ -20,10 +20,20 @@ describe("movesBetween", () => {
 
 describe("numberedMoves", () => {
   it("pairs moves and leaves Black empty after White's last move", () => {
-    expect(numberedMoves(["e4", "e5", "Nf3"])).toEqual([
+    const afterNf3 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2";
+    expect(numberedMoves(["e4", "e5", "Nf3"], afterNf3)).toEqual([
       { number: 1, white: "e4", black: "e5" },
-      { number: 2, white: "Nf3", black: undefined },
+      { number: 2, white: "Nf3" },
     ]);
-    expect(numberedMoves([])).toEqual([]);
+    expect(numberedMoves([], "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")).toEqual([]);
+  });
+
+  it("numbers a game started from a position with Black to move", () => {
+    // Started at move 10 with Black to move, then 10... Nf6 11. d4.
+    const fen = "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 11";
+    expect(numberedMoves(["Nf6", "d4"], fen)).toEqual([
+      { number: 10, white: "…", black: "Nf6" },
+      { number: 11, white: "d4" },
+    ]);
   });
 });
