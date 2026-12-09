@@ -71,6 +71,13 @@ export function useGame(app: App | null) {
     };
   }, [app, game?.game_id, game?.is_over]);
 
+  // The move to tell the model about, kept until the model replies. Hosts gate app messages
+  // differently, so the player sends it with a button or by typing in the chat.
+  const [handoff, setHandoff] = useState<{ state: GameState; uci: string } | null>(null);
+  useEffect(() => {
+    if (!opponentsTurn) setHandoff(null);
+  }, [opponentsTurn]);
+
   const play = useCallback(
     async (uci: string) => {
       if (!app || !game || pending) return;
@@ -78,12 +85,7 @@ export function useGame(app: App | null) {
       try {
         const response = await callGameTool(app, "make_move", { game_id: game.game_id, uci });
         receive(response);
-        if (!isGameState(response) || response.error) return;
-        try {
-          await handTurnToModel(app, response, uci);
-        } catch {
-          setNotice("Your move was played, but the board could not message the model. Ask it to make its move.");
-        }
+        if (isGameState(response) && !response.error) setHandoff({ state: response, uci });
       } catch (error) {
         setNotice(String(error));
       } finally {
@@ -93,5 +95,15 @@ export function useGame(app: App | null) {
     [app, game, pending, receive],
   );
 
-  return { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play };
+  const sendToModel = useCallback(async () => {
+    if (!app || !handoff) return;
+    try {
+      await handTurnToModel(app, handoff.state, handoff.uci);
+      setHandoff(null);
+    } catch {
+      setNotice("The host did not send the message. Type “your move” in the chat.");
+    }
+  }, [app, handoff]);
+
+  return { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play, canSend: handoff !== null, sendToModel };
 }

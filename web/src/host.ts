@@ -8,7 +8,10 @@ export async function callGameTool(app: App, name: string, args: Record<string, 
   return result.structuredContent as ToolResponse;
 }
 
-/** Post a chat message so the model takes its turn. Some hosts place it in the input box for the user to send. */
+/**
+ * Post a chat message so the model takes its turn. Hosts gate this differently: Claude Desktop places it
+ * in the input box, and claude.ai asks the user to approve it and may fail or deliver it late.
+ */
 export async function handTurnToModel(app: App, state: GameState, uci: string): Promise<void> {
   const played = `I played ${state.history[state.history.length - 1]} (${uci}) on the board in game ${state.game_id}.`;
   const request = state.is_over

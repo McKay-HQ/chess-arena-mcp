@@ -1,6 +1,7 @@
 """Expose in-memory chess games over stdio or Streamable HTTP."""
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 from typing import Literal
@@ -37,7 +38,9 @@ mcp = FastMCP(
     transport_security=transport_security(),
 )
 game_service = GameService()
-BOARD_URI = "ui://chess-arena/board.html"
+BOARD_HTML = Path(__file__).parent / "ui" / "board.html"
+# Hosts such as claude.ai cache the view by URI, so a content hash in the URI makes them load a changed board.
+BOARD_URI = f"ui://chess-arena/board-{hashlib.sha256(BOARD_HTML.read_bytes()).hexdigest()[:8]}.html"
 
 
 @mcp.tool()
@@ -87,7 +90,7 @@ def show_board(game_id: str, side: Literal["white", "black"]) -> dict[str, objec
 )
 def board() -> str:
     """Serve the interactive board view."""
-    return (Path(__file__).parent / "ui" / "board.html").read_text(encoding="utf-8")
+    return BOARD_HTML.read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

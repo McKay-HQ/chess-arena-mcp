@@ -20,7 +20,7 @@ export function BoardApp() {
       created.onhostcontextchanged = (changes) => setHostContext((current) => ({ ...current, ...changes }));
     },
   });
-  const { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play } = useGame(app);
+  const { game, playerSide, notice, stalled, pending, opponentsTurn, pgn, receive, play, canSend, sendToModel } = useGame(app);
   const [bottomSide, setBottomSide] = useState<Side>("white");
 
   useEffect(() => {
@@ -59,7 +59,12 @@ export function BoardApp() {
       />
       <MaterialRow fen={game.fen} side={bottomSide} />
       <p className="info">{notice ?? lastMove(game)}</p>
-      <p className="status">{status(game, opponentsTurn, stalled)}</p>
+      <p className="status">{status(game, opponentsTurn, stalled, canSend)}</p>
+      {canSend && (
+        <div className="actions">
+          <button onClick={sendToModel}>Send to model</button>
+        </div>
+      )}
       <MoveList history={game.history} />
       {pgn && <PgnExport pgn={pgn} />}
       <Controls
@@ -76,9 +81,10 @@ function lastMove(game: GameState): string {
   return game.history.length ? `Last move: ${game.history[game.history.length - 1]}` : "No moves yet";
 }
 
-function status(game: GameState, opponentsTurn: boolean, stalled: boolean): string {
+function status(game: GameState, opponentsTurn: boolean, stalled: boolean, canSend: boolean): string {
   if (game.is_over) return `Game over: ${game.termination}, ${game.result}`;
   if (opponentsTurn && stalled) return "Stopped waiting. Ask the model to show the board again.";
+  if (canSend) return "Your move is in. Type “your move” in the chat, or send it from here.";
   if (opponentsTurn) return "Waiting for the opponent's move…";
   return "Your move";
 }
