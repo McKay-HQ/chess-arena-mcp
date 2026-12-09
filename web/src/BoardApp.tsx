@@ -63,6 +63,7 @@ export function BoardApp() {
       {canSend && (
         <div className="actions">
           <button onClick={sendToModel}>Send to model</button>
+          <span>If asked, choose Allow once.</span>
         </div>
       )}
       <MoveList history={game.history} />

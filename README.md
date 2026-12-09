@@ -97,6 +97,17 @@ Register `https://YOUR_NGROK_DOMAIN/mcp` as a Streamable HTTP server in the MCP 
 
 Chess games remain in memory in one server process and are shared by game ID across HTTP requests. Restarting the server clears all games. Use this tunnel for a trusted test client. Shared access for untrusted clients would require game-level authorization.
 
+### Play on the board in claude.ai
+
+claude.ai cannot send custom headers, so start the tunnel without the `--traffic-policy-file` option. Anyone with the URL can then reach the server, so stop the tunnel when you finish testing.
+
+1. In claude.ai, open **Customize → Connectors**, choose **Add → Add custom connector**, enter `https://YOUR_NGROK_DOMAIN/mcp`, and set the sign-in method to **No sign-in**.
+2. In a new chat, turn on the connector from **+ → Connectors** and ask Claude to start a game and show the board.
+3. After each move, choose **Send to model** on the board or type "your move" in the chat.
+4. When claude.ai asks to approve the board's message, choose **Allow once**. In testing, **Always allow** delayed later messages, and some failed or arrived twice. If you already chose it, removing and re-adding the connector may reset it.
+
+claude.ai caches the board by its URI. The server puts a hash of `board.html` in that URI, so a rebuilt board loads in a new chat after you remove and re-add the connector.
+
 ## Run the tests
 
 Open `chess/` in VS Code and run **Dev Containers: Reopen in Container**. In the container terminal, run:
