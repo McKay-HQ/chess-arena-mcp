@@ -32,6 +32,7 @@ Serve the board as an [MCP App](https://modelcontextprotocol.io/docs/extensions/
 
 - [ ] Let independently connected clients join the same game through a shared backend. Preserve the tool names and structured game responses from Milestone 1.
 - [ ] Track player roles and turns. Reject wrong-turn and stale submissions so two clients cannot accidentally advance the same position twice.
+- [ ] Record the players in PGN export. Fill the `White` and `Black` headers from the player roles, such as the user and the model, instead of `?`, so saved games show who played each side.
 - [ ] Add model selection through a client-side provider interface. Demonstrate the same game tools with a second client or model. Add model-vs-model play after human-vs-model play is stable.
 
 ## Milestone 4 — Add Stockfish analysis

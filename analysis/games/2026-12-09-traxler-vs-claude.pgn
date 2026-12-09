@@ -1,0 +1,12 @@
+[Event "Chess Arena"]
+[Site "?"]
+[Date "2026.12.09"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "0-1"]
+[FEN "r1bqk2r/pppp1Npp/2n2n2/2b1p3/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5"]
+[SetUp "1"]
+[Termination "normal"]
+
+5... Bxf2+ 6. Kxf2 Nxe4+ 7. Kg1 Qh4 8. g3 Nxg3 9. hxg3 Qxg3+ 10. Kf1 Rf8 11. Qh5 d5 12. Bxd5 Nd8 13. Qh4 Qxh4 14. Rxh4 Nxf7 15. Bxf7+ Rxf7+ 16. Ke2 Bf5 17. d3 O-O-O 18. Nc3 Rdf8 19. Be3 Bg6 20. Rf1 Rxf1 21. Ne4 Bxe4 22. Rxe4 R1f5 23. Rg4 g6 24. Rh4 h5 25. Ra4 a6 26. Rh4 Kd7 27. Rc4 g5 28. Bc5 R8f7 29. Re4 h4 30. Bf2 Rxf2+ 31. Ke3 R7f3# { checkmate } 0-1
