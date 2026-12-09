@@ -18,20 +18,30 @@ class Game:
 
     def is_over(self) -> bool:
         """Return whether the game has ended."""
-        return self._resigned is not None or self._board.is_game_over()
+        return self._resigned is not None or self._outcome() is not None
 
     def get_termination(self) -> str | None:
         """Return why the game ended, or None while it is ongoing."""
         if self._resigned is not None:
             return "resignation"
-        outcome = self._board.outcome()
+        outcome = self._outcome()
         return outcome.termination.name.lower() if outcome is not None else None
 
     def get_result(self) -> str:
         """Return the standard game result marker, including '*' while ongoing."""
         if self._resigned is not None:
             return "0-1" if self._resigned == chess.WHITE else "1-0"
-        return self._board.result()
+        outcome = self._outcome()
+        return outcome.result() if outcome is not None else "*"
+
+    def _outcome(self) -> chess.Outcome | None:
+        """Return the board outcome, ending the game once a threefold repetition or the 50-move rule is reached."""
+        outcome = self._board.outcome()
+        if outcome is None and self._board.is_repetition(3):
+            return chess.Outcome(chess.Termination.THREEFOLD_REPETITION, None)
+        if outcome is None and self._board.halfmove_clock >= 100:
+            return chess.Outcome(chess.Termination.FIFTY_MOVES, None)
+        return outcome
 
     def get_turn(self) -> str:
         """Return the color of the side to move."""

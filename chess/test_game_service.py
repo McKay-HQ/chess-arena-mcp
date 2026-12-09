@@ -7,6 +7,31 @@ import chess
 from game_service import GameService
 
 
+def quiet_moves_without_repetition(count: int) -> list[str]:
+    """Pick non-capture, non-pawn, non-checking moves that never revisit a position."""
+    board = chess.Board()
+    seen = {board.epd()}
+    moves: list[str] = []
+    while len(moves) < count:
+        move = next(
+            move for move in sorted(board.legal_moves, key=chess.Move.uci)
+            if not board.is_capture(move) and not board.gives_check(move)
+            and board.piece_type_at(move.from_square) != chess.PAWN
+            and _position_after(board, move) not in seen
+        )
+        board.push(move)
+        seen.add(board.epd())
+        moves.append(move.uci())
+    return moves
+
+
+def _position_after(board: chess.Board, move: chess.Move) -> str:
+    board.push(move)
+    position = board.epd()
+    board.pop()
+    return position
+
+
 class GameServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.service = GameService()
@@ -95,6 +120,36 @@ class GameServiceTests(unittest.TestCase):
         rejected = self.service.make_move(game_id, "g6h6")
         self.assertEqual(rejected.pop("error")["code"], "game_over")
         self.assertEqual(rejected, state)
+
+    def test_threefold_repetition_ends_the_game_only_once_reached(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        shuffle = ["g1f3", "g8f6", "f3g1", "f6g8"] * 2
+        for uci in shuffle[:-1]:
+            state = self.service.make_move(game_id, uci)
+            self.assertNotIn("error", state)
+        self.assertIs(state["is_over"], False)
+
+        drawn = self.service.make_move(game_id, shuffle[-1])
+        self.assertIs(drawn["is_over"], True)
+        self.assertEqual(drawn["termination"], "threefold_repetition")
+        self.assertEqual(drawn["result"], "1/2-1/2")
+        self.assertEqual(drawn["legal_moves"], [])
+        rejected = self.service.make_move(game_id, "g1f3")
+        self.assertEqual(rejected.pop("error")["code"], "game_over")
+        self.assertEqual(rejected, drawn)
+
+    def test_fifty_move_rule_ends_the_game_after_one_hundred_quiet_halfmoves(self) -> None:
+        game_id = self.service.start_game()["game_id"]
+        moves = quiet_moves_without_repetition(100)
+        for uci in moves[:-1]:
+            state = self.service.make_move(game_id, uci)
+            self.assertNotIn("error", state)
+        self.assertIs(state["is_over"], False)
+
+        drawn = self.service.make_move(game_id, moves[-1])
+        self.assertIs(drawn["is_over"], True)
+        self.assertEqual(drawn["termination"], "fifty_moves")
+        self.assertEqual(drawn["result"], "1/2-1/2")
 
     def test_promotion_requires_a_piece_and_accepts_underpromotion(self) -> None:
         game_id = self.service.start_game()["game_id"]
