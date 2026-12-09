@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chess Arena board</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+  #status { color: #666; font-size: 13px; }
+</style>
+</head>
+<body>
+<h3>Chess Arena</h3>
+<div id="game">Waiting for the game…</div>
+<div id="status">connecting</div>
+<script>
+// Spike: minimal MCP Apps view over raw postMessage JSON-RPC.
+let nextId = 1;
+const pending = new Map();
+
+function send(message) {
+  window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+}
+
+function request(method, params) {
+  const id = nextId++;
+  send({ id, method, params });
+  return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+}
+
+function render(state) {
+  if (!state) return;
+  document.getElementById("game").textContent = state.error
+    ? `Error: ${state.error.code}`
+    : `Game ${state.game_id}: ${state.side_to_move} to move, ${state.history.length} moves played`;
+  send({ method: "ui/notifications/size-changed", params: { width: document.body.scrollWidth, height: document.body.scrollHeight } });
+}
+
+window.addEventListener("message", (event) => {
+  const message = event.data;
+  if (!message || message.jsonrpc !== "2.0") return;
+  if (message.id !== undefined && pending.has(message.id)) {
+    const { resolve, reject } = pending.get(message.id);
+    pending.delete(message.id);
+    message.error ? reject(message.error) : resolve(message.result);
+  } else if (message.method === "ui/notifications/tool-result") {
+    render(message.params.structuredContent);
+  } else if (message.method === "ui/resource-teardown") {
+    send({ id: message.id, result: {} });
+  }
+});
+
+request("ui/initialize", {
+  protocolVersion: "2026-01-26",
+  appInfo: { name: "chess-arena-board", version: "0.1.0" },
+  appCapabilities: {},
+}).then((result) => {
+  document.getElementById("status").textContent = `connected to ${result.hostInfo?.name ?? "host"}`;
+  send({ method: "ui/notifications/initialized" });
+}).catch((error) => {
+  document.getElementById("status").textContent = `initialize failed: ${JSON.stringify(error)}`;
+});
+</script>
+</body>
+</html>

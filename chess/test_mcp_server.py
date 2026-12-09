@@ -42,6 +42,7 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
                 "get_game": {"game_id"},
                 "make_move": {"game_id", "uci"},
                 "resign": {"game_id", "side"},
+                "show_board": {"game_id"},
             }
             self.assertEqual({tool.name for tool in tools.tools}, expected.keys())
             for tool in tools.tools:
@@ -51,6 +52,17 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(set(tool.inputSchema.get("required", [])), expected[tool.name])
                     for schema in properties.values():
                         self.assertEqual(schema["type"], "string")
+
+    async def test_show_board_links_to_the_board_view(self) -> None:
+        async with connect() as session:
+            tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+            uri = tools["show_board"].meta["ui"]["resourceUri"]
+            board = (await session.read_resource(uri)).contents[0]
+            self.assertEqual(board.mimeType, "text/html;profile=mcp-app")
+            self.assertIn("ui/initialize", board.text)
+
+            game_id = (await call(session, "start_game"))["game_id"]
+            self.assertEqual(await call(session, "show_board", game_id=game_id), await call(session, "get_game", game_id=game_id))
 
     async def test_returns_structured_state_and_rejection_over_stdio(self) -> None:
         async with connect() as session:
@@ -99,7 +111,7 @@ class MCPHTTPTests(unittest.TestCase):
             })
             headers["MCP-Protocol-Version"] = init["protocolVersion"]
             tools = rpc("tools/list")["tools"]
-            self.assertEqual({tool["name"] for tool in tools}, {"start_game", "get_game", "make_move", "resign"})
+            self.assertEqual({tool["name"] for tool in tools}, {"start_game", "get_game", "make_move", "resign", "show_board"})
 
             initial = rpc("tools/call", {"name": "start_game"})["structuredContent"]
             game_id = initial["game_id"]
