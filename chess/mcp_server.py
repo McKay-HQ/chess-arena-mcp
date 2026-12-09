@@ -59,6 +59,12 @@ def make_move(game_id: str, uci: str) -> dict[str, object]:
 
 
 @mcp.tool()
+def get_pgn(game_id: str) -> dict[str, object]:
+    """Export a game as PGN for analysis tools, including its result and how it ended."""
+    return game_service.get_pgn(game_id)
+
+
+@mcp.tool()
 def resign(game_id: str, side: str) -> dict[str, object]:
     """Resign an ongoing game for the given side, white or black. The other side wins."""
     return game_service.resign(game_id, side)
@@ -73,7 +79,12 @@ def show_board(game_id: str, side: Literal["white", "black"]) -> dict[str, objec
     return {**game_service.get_game(game_id), "player_side": side}
 
 
-@mcp.resource(BOARD_URI, name="chess_board", mime_type="text/html;profile=mcp-app")
+@mcp.resource(
+    BOARD_URI,
+    name="chess_board",
+    mime_type="text/html;profile=mcp-app",
+    meta={"ui": {"permissions": {"clipboardWrite": {}}}},
+)
 def board() -> str:
     """Serve the interactive board view."""
     return (Path(__file__).parent / "ui" / "board.html").read_text(encoding="utf-8")

@@ -35,6 +35,13 @@
   .material { display: flex; align-items: center; height: 22px; padding-left: 18px; font-size: 13px; color: #444; }
   .material svg { width: 20px; height: 20px; margin-right: -4px; }
   .material .score { margin-left: 8px; font-weight: 600; }
+  #moves { margin-top: 6px; max-width: 434px; max-height: 66px; overflow-y: auto; font-size: 13px; line-height: 1.5; color: #333; }
+  #moves .number { color: #888; margin-left: 6px; }
+  #export { display: none; margin-top: 8px; max-width: 434px; }
+  #export.open { display: block; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; color: #666; }
+  .actions button { font-size: 12px; padding: 3px 8px; cursor: pointer; }
+  #export textarea { width: 100%; box-sizing: border-box; height: 96px; font: 12px ui-monospace, monospace; }
   #display-modes { display: flex; gap: 6px; }
   #modes button { font-size: 12px; padding: 3px 8px; cursor: pointer; }
   #info { margin-top: 8px; font-size: 14px; }
@@ -50,8 +57,13 @@
 <div id="bottom-material" class="material"></div>
 <div id="promotion">Promote to:</div>
 <div id="info">Waiting for the game…</div>
+<div id="moves"></div>
+<div id="export">
+  <textarea id="pgn" readonly></textarea>
+  <div class="actions"><button id="copy">Copy PGN</button><span id="copy-status"></span></div>
+</div>
 <div id="status">connecting</div>
-<div id="modes"><button id="flip">Play as Black</button><span id="display-modes"></span></div>
+<div id="modes"><button id="flip">Flip board</button><span id="display-modes"></span></div>
 <script>
 // MCP Apps view over raw postMessage JSON-RPC. The server is the source of truth: the board
 // only draws states returned by the chess tools and submits moves through make_move.
@@ -76,6 +88,7 @@ let game = null;
 let selected = null;
 let waiting = false;
 let playerSide = "white";
+let bottomSide = "white";
 
 function send(message) {
   window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
@@ -88,7 +101,7 @@ function request(method, params) {
 }
 
 function flipped() {
-  return playerSide === "black";
+  return bottomSide === "black";
 }
 
 function drawBoard(fen) {
@@ -115,9 +128,8 @@ function drawMaterial(fen) {
   const count = (char) => placement.split(char).length - 1;
   const diff = Object.keys(VALUES).map((type) => [type, count(type.toUpperCase()) - count(type)]);
   const score = diff.reduce((total, [type, n]) => total + n * VALUES[type], 0);
-  const opponent = playerSide === "white" ? "black" : "white";
-  fillMaterial("bottom-material", playerSide, diff, score);
-  fillMaterial("top-material", opponent, diff, score);
+  fillMaterial("bottom-material", bottomSide, diff, score);
+  fillMaterial("top-material", bottomSide === "white" ? "black" : "white", diff, score);
 }
 
 function fillMaterial(id, side, diff, score) {
@@ -198,7 +210,7 @@ function resize() {
 function render(state) {
   if (!state) return;
   const info = document.getElementById("info");
-  if (state.player_side) playerSide = state.player_side;
+  if (state.player_side) playerSide = bottomSide = state.player_side;
   if (state.fen) {
     game = state;
     drawBoard(state.fen);
@@ -208,8 +220,40 @@ function render(state) {
       : `${last}${state.side_to_move === "white" ? "White" : "Black"} to move`;
   }
   if (state.error) info.textContent = `Error: ${state.error.message ?? state.error.code}`;
+  if (state.fen) drawMoves(state.history);
+  if (state.is_over) showPgn().catch((error) => setStatus(`failed: ${error.message ?? JSON.stringify(error)}`));
   resize();
 }
+
+function drawMoves(history) {
+  const moves = document.getElementById("moves");
+  moves.replaceChildren();
+  history.forEach((san, index) => {
+    if (index % 2 === 0) moves.append(Object.assign(document.createElement("span"), { className: "number", textContent: `${index / 2 + 1}.` }));
+    moves.append(` ${san}`);
+  });
+  moves.scrollTop = moves.scrollHeight;
+}
+
+async function showPgn() {
+  const exported = await callTool("get_pgn", { game_id: game.game_id });
+  document.getElementById("pgn").value = exported.pgn;
+  document.getElementById("export").classList.add("open");
+  resize();
+}
+
+async function copyPgn() {
+  const text = document.getElementById("pgn");
+  const status = document.getElementById("copy-status");
+  try {
+    await navigator.clipboard.writeText(text.value);
+    status.textContent = "copied";
+  } catch {
+    text.select();
+    status.textContent = document.execCommand("copy") ? "copied" : "selected: press Ctrl+C to copy";
+  }
+}
+document.getElementById("copy").addEventListener("click", copyPgn);
 
 function setStatus(text) {
   document.getElementById("status").textContent = text;
@@ -283,11 +327,8 @@ async function waitForReply() {
 }
 
 function flip() {
-  playerSide = playerSide === "white" ? "black" : "white";
-  selected = null;
-  document.getElementById("flip").textContent = `Play as ${playerSide === "white" ? "Black" : "White"}`;
+  bottomSide = bottomSide === "white" ? "black" : "white";
   if (game?.fen) drawBoard(game.fen);
-  syncTurn();
 }
 document.getElementById("flip").addEventListener("click", flip);
 
@@ -300,7 +341,6 @@ window.addEventListener("message", (event) => {
     message.error ? reject(message.error) : resolve(message.result);
   } else if (message.method === "ui/notifications/tool-result") {
     render(message.params.structuredContent);
-    document.getElementById("flip").textContent = `Play as ${playerSide === "white" ? "Black" : "White"}`;
     syncTurn();
   } else if (message.method === "ui/resource-teardown") {
     send({ id: message.id, result: {} });

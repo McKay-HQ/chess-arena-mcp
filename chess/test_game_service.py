@@ -122,6 +122,31 @@ class GameServiceTests(unittest.TestCase):
         self.assertEqual(rejected.pop("error")["code"], "game_over")
         self.assertEqual(rejected, state)
 
+    def test_pgn_export_reports_moves_result_and_termination(self) -> None:
+        mated = self.service.start_game()["game_id"]
+        for uci in ("f2f3", "e7e5", "g2g4", "d8h4"):
+            self.service.make_move(mated, uci)
+        pgn = self.service.get_pgn(mated)["pgn"]
+        self.assertIn('[Event "Chess Arena"]', pgn)
+        self.assertIn('[Result "0-1"]', pgn)
+        self.assertIn('[Termination "checkmate"]', pgn)
+        self.assertTrue(pgn.endswith("1. f3 e5 2. g4 Qh4# 0-1"))
+
+        resigned = self.service.start_game()["game_id"]
+        self.service.make_move(resigned, "e2e4")
+        self.service.resign(resigned, "white")
+        pgn = self.service.get_pgn(resigned)["pgn"]
+        self.assertIn('[Result "0-1"]', pgn)
+        self.assertIn('[Termination "resignation"]', pgn)
+        self.assertTrue(pgn.endswith("1. e4 0-1"))
+
+        ongoing = self.service.start_game()["game_id"]
+        self.service.make_move(ongoing, "e2e4")
+        pgn = self.service.get_pgn(ongoing)["pgn"]
+        self.assertNotIn("Termination", pgn)
+        self.assertTrue(pgn.endswith("1. e4 *"))
+        self.assertEqual(self.service.get_pgn("missing")["error"]["code"], "unknown_game")
+
     def test_threefold_repetition_ends_the_game_only_once_reached(self) -> None:
         game_id = self.service.start_game()["game_id"]
         shuffle = ["g1f3", "g8f6", "f3g1", "f6g8"] * 2

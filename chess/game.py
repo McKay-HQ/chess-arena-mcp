@@ -1,6 +1,9 @@
 """In-memory chess game state and move validation."""
 
+from datetime import date
+
 import chess
+import chess.pgn
 
 
 class Game:
@@ -59,6 +62,17 @@ class Game:
             history.append(replay_board.san(move))
             replay_board.push(move)
         return history
+
+    def get_pgn(self) -> str:
+        """Return the game as PGN, with its result and the reason it ended."""
+        pgn = chess.pgn.Game.from_board(self._board)
+        pgn.headers["Event"] = "Chess Arena"
+        pgn.headers["Date"] = date.today().strftime("%Y.%m.%d")
+        pgn.headers["Result"] = self.get_result()
+        termination = self.get_termination()
+        if termination is not None:
+            pgn.headers["Termination"] = termination
+        return str(pgn)
 
     def get_legal_moves(self) -> list[str]:
         """Return the position's legal moves as sorted UCI strings, or none once the game is over."""

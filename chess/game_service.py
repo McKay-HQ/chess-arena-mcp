@@ -22,6 +22,12 @@ class GameService:
             return self._unknown_game(game_id)
         return self._game_state(game)
 
+    def get_pgn(self, game_id: str) -> dict[str, object]:
+        game = self._game_manager.get_game(game_id)
+        if game is None:
+            return self._unknown_game(game_id)
+        return {"game_id": game_id, "pgn": game.get_pgn()}
+
     def make_move(self, game_id: str, uci: str) -> dict[str, object]:
         return self._apply(game_id, lambda game: game.make_move(uci), "invalid_move")
 
