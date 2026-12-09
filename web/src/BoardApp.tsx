@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { McpUiHostContext } from "@modelcontextprotocol/ext-apps";
+import { applyDocumentTheme, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import { useApp } from "@modelcontextprotocol/ext-apps/react";
 import { Board } from "./components/Board";
 import { Controls, type DisplayMode } from "./components/Controls";
@@ -28,6 +28,10 @@ export function BoardApp() {
   }, [shown, receive]);
 
   useEffect(() => setBottomSide(playerSide), [playerSide]);
+
+  useEffect(() => {
+    if (hostContext.theme) applyDocumentTheme(hostContext.theme);
+  }, [hostContext.theme]);
 
   useEffect(() => {
     if (isConnected && app) setHostContext((current) => ({ ...app.getHostContext(), ...current }));

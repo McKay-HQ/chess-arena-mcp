@@ -107,7 +107,13 @@ claude.ai cannot send custom headers, so start the tunnel without the `--traffic
 3. After each move, choose **Send to model** on the board or type "your move" in the chat.
 4. When claude.ai asks to approve the board's message, choose **Allow once**. In testing, **Always allow** delayed later messages, and some failed or arrived twice. If you already chose it, removing and re-adding the connector may reset it.
 
+claude.ai also limits how many app messages it accepts per hour. When it reports the limit, type "your move" in the chat instead.
+
 claude.ai caches the board by its URI. The server puts a hash of `board.html` in that URI, so a rebuilt board loads in a new chat after you remove and re-add the connector.
+
+### Play on the board in ChatGPT
+
+In ChatGPT web, add `https://YOUR_NGROK_DOMAIN/mcp` as a custom connector with no authentication, then ask for a game and the board as above. **Send to model** posts the move without an approval prompt.
 
 ## Run the tests
 
