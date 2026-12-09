@@ -23,7 +23,32 @@ Register the following command in your MCP host. This example uses the `mcpServe
 }
 ```
 
-The host launches the server and exchanges MCP messages on its standard streams. Keep `-i` so Docker leaves stdin open. To run without Docker, install `chess/requirements.txt` in a Python environment and configure the host to launch that interpreter with the absolute path to `chess/mcp_server.py` as its argument.
+The host launches the server and exchanges MCP messages on its standard streams. Keep `-i` so Docker leaves stdin open.
+
+### Run without Docker
+
+Use Python 3.12 or later. From the repository root, create a virtual environment and install the dependencies.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r chess/requirements.txt
+```
+
+Register the virtual environment's interpreter as the command and the server script as its argument. Use absolute paths. On Windows, the interpreter is `.venv\Scripts\python.exe`.
+
+```json
+{
+  "mcpServers": {
+    "chess-arena": {
+      "command": "/absolute/path/to/chess-arena-mcp/.venv/bin/python",
+      "args": ["/absolute/path/to/chess-arena-mcp/chess/mcp_server.py"]
+    }
+  }
+}
+```
+
+Run the tests from `chess/` with `python -B -m unittest discover -v`.
 
 ### Verify the tools
 
@@ -33,6 +58,10 @@ The host launches the server and exchanges MCP messages on its standard streams.
 4. Deliberately submit the illegal move `e7e4`. Expect `error.code` to be `invalid_move` and check that the FEN and history match the previous `get_game` response.
 5. Retry with `f7f6`, then play `d2d4`, `g7g5`, and `d1h5` in order. The final response has `is_over: true`, `termination: "checkmate"`, and `result: "1-0"`.
 6. Start another game and call `resign` with its `game_id` and `side` set to `white`. Expect `termination: "resignation"`, `result: "0-1"`, and no legal moves.
+
+### Why rejected moves are not tool errors
+
+A rejected move returns a normal tool result with an `error` field, not an MCP error result (`isError: true`). Many hosts show the model only the text of an error result. A normal result carries the unchanged game state with the error, including the FEN and `legal_moves`, so the model can choose a legal move and retry without calling `get_game` again.
 
 For live acceptance, ask a model in the MCP host to start a game, play Black, and wait for you to supply White's moves. Have the model read the latest state and submit each of its moves through `make_move`. Use one `game_id` until `is_over` is true. Model access is managed by the host. The automated suite verifies the protocol and chess behavior, and live model play is tracked in the [milestone checklist](chess/MILESTONE_1.md).
 
