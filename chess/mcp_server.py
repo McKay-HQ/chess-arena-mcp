@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -64,9 +65,12 @@ def resign(game_id: str, side: str) -> dict[str, object]:
 
 
 @mcp.tool(meta={"ui": {"resourceUri": BOARD_URI}, "ui/resourceUri": BOARD_URI})
-def show_board(game_id: str) -> dict[str, object]:
-    """Show an interactive board for an existing game in the chat."""
-    return game_service.get_game(game_id)
+def show_board(game_id: str, side: Literal["white", "black"]) -> dict[str, object]:
+    """Show an interactive board for an existing game in the chat.
+
+    Side is the color the user plays, shown at the bottom: exactly "white" or "black", lowercase.
+    """
+    return {**game_service.get_game(game_id), "player_side": side}
 
 
 @mcp.resource(BOARD_URI, name="chess_board", mime_type="text/html;profile=mcp-app")

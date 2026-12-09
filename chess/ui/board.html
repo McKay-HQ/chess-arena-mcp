@@ -27,19 +27,34 @@
   #files { display: grid; grid-template-columns: repeat(8, 52px); padding-left: 2px; }
   #ranks span, #files span { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #444; }
   #files span { height: 18px; }
+  #promotion { display: none; gap: 4px; margin-top: 8px; align-items: center; font-size: 14px; }
+  #promotion.open { display: flex; }
+  #promotion button { width: 44px; height: 44px; padding: 2px; border: 1px solid #999; border-radius: 4px; background: #f0d9b5; cursor: pointer; }
+  #promotion button svg { width: 38px; height: 38px; }
+  #modes { display: flex; gap: 6px; margin-top: 8px; }
+  .material { display: flex; align-items: center; height: 22px; padding-left: 18px; font-size: 13px; color: #444; }
+  .material svg { width: 20px; height: 20px; margin-right: -4px; }
+  .material .score { margin-left: 8px; font-weight: 600; }
+  #display-modes { display: flex; gap: 6px; }
+  #modes button { font-size: 12px; padding: 3px 8px; cursor: pointer; }
   #info { margin-top: 8px; font-size: 14px; }
   #status { color: #666; font-size: 12px; margin-top: 4px; }
 </style>
 </head>
 <body>
+<div id="top-material" class="material"></div>
 <div id="frame">
   <div id="ranks"></div><div id="board"></div>
   <div></div><div id="files"></div>
 </div>
+<div id="bottom-material" class="material"></div>
+<div id="promotion">Promote to:</div>
 <div id="info">Waiting for the game…</div>
 <div id="status">connecting</div>
+<div id="modes"><button id="flip">Play as Black</button><span id="display-modes"></span></div>
 <script>
-// Spike: minimal MCP Apps view over raw postMessage JSON-RPC.
+// MCP Apps view over raw postMessage JSON-RPC. The server is the source of truth: the board
+// only draws states returned by the chess tools and submits moves through make_move.
 const PIECES = {
   K: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/><path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#fff" d="M12.5 37c5.5 3.5 14.5 3.5 20 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-2.5-7.5-12-10.5-16-4-3 6 6 10.5 6 10.5v7"/><path d="M12.5 30c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0"/></g></svg>',
   k: '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g style="fill:none; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;"><path d="M 22.5,11.63 L 22.5,6" style="fill:none; stroke:#000000; stroke-linejoin:miter;" id="path6570"/><path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 25.5,14.5 24.5,12 22.5,12 C 20.5,12 19.5,14.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25" style="fill:#000000;fill-opacity:1; stroke-linecap:butt; stroke-linejoin:miter;"/><path d="M 12.5,37 C 18,40.5 27,40.5 32.5,37 L 32.5,30 C 32.5,30 41.5,25.5 38.5,19.5 C 34.5,13 25,16 22.5,23.5 L 22.5,27 L 22.5,23.5 C 20,16 10.5,13 6.5,19.5 C 3.5,25.5 12.5,30 12.5,30 L 12.5,37" style="fill:#000000; stroke:#000000;"/><path d="M 20,8 L 25,8" style="fill:none; stroke:#000000; stroke-linejoin:miter;"/><path d="M 32,29.5 C 32,29.5 40.5,25.5 38.03,19.85 C 34.15,14 25,18 22.5,24.5 L 22.5,26.6 L 22.5,24.5 C 20,18 10.85,14 6.97,19.85 C 4.5,25.5 13,29.5 13,29.5" style="fill:none; stroke:#ffffff;"/><path d="M 12.5,30 C 18,27 27,27 32.5,30 M 12.5,33.5 C 18,30.5 27,30.5 32.5,33.5 M 12.5,37 C 18,34 27,34 32.5,37" style="fill:none; stroke:#ffffff;"/></g></svg>',
@@ -60,6 +75,7 @@ const pending = new Map();
 let game = null;
 let selected = null;
 let waiting = false;
+let playerSide = "white";
 
 function send(message) {
   window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
@@ -71,23 +87,53 @@ function request(method, params) {
   return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
 }
 
+function flipped() {
+  return playerSide === "black";
+}
+
 function drawBoard(fen) {
+  const ranks = fen.split(" ")[0].split("/").map((rank) => rank.replace(/\d/g, (n) => ".".repeat(Number(n))));
   const board = document.getElementById("board");
   board.replaceChildren();
-  fen.split(" ")[0].split("/").forEach((rank, row) => {
-    let col = 0;
-    for (const char of rank) {
-      if (/\d/.test(char)) {
-        for (let i = 0; i < Number(char); i++) board.append(square(row, col++, null));
-      } else {
-        board.append(square(row, col++, char));
-      }
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const row = flipped() ? 7 - r : r;
+      const col = flipped() ? 7 - c : c;
+      const piece = ranks[row][col];
+      board.append(square(row, col, piece === "." ? null : piece));
     }
-  });
+  }
+  drawCoordinates();
+  drawMaterial(fen);
+}
+
+const VALUES = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+
+// Show, for each side, the opponent's pieces it is up on the board and its point lead.
+function drawMaterial(fen) {
+  const placement = fen.split(" ")[0];
+  const count = (char) => placement.split(char).length - 1;
+  const diff = Object.keys(VALUES).map((type) => [type, count(type.toUpperCase()) - count(type)]);
+  const score = diff.reduce((total, [type, n]) => total + n * VALUES[type], 0);
+  const opponent = playerSide === "white" ? "black" : "white";
+  fillMaterial("bottom-material", playerSide, diff, score);
+  fillMaterial("top-material", opponent, diff, score);
+}
+
+function fillMaterial(id, side, diff, score) {
+  const sign = side === "white" ? 1 : -1;
+  const row = document.getElementById(id);
+  row.replaceChildren();
+  for (const [type, n] of diff) {
+    // Icons use the opponent's color, as if captured.
+    for (let i = 0; i < n * sign; i++) row.insertAdjacentHTML("beforeend", PIECES[side === "white" ? type : type.toUpperCase()]);
+  }
+  if (score * sign > 0) row.append(Object.assign(document.createElement("span"), { className: "score", textContent: `+${score * sign}` }));
 }
 
 function square(row, col, piece) {
   const name = FILES[col] + (8 - row);
+  const displayCol = flipped() ? 7 - col : col;
   const cell = document.createElement("div");
   cell.className = `square ${(row + col) % 2 === 0 ? "light" : "dark"}`;
   if (name === selected) cell.classList.add("selected");
@@ -95,23 +141,64 @@ function square(row, col, piece) {
   cell.addEventListener("click", () => onSquareClick(name));
   if (piece) {
     cell.innerHTML = PIECES[piece];
-    // Knights on the kingside face right, so each knight faces away from its king at the start.
-    if (piece.toLowerCase() === "n" && col >= 4) cell.firstChild.classList.add("mirrored");
+    // Knights on the right half face right, so each knight faces away from its king at the start.
+    if (piece.toLowerCase() === "n" && displayCol >= 4) cell.firstChild.classList.add("mirrored");
   }
   return cell;
 }
 
 function drawCoordinates() {
+  const ranks = document.getElementById("ranks");
+  const files = document.getElementById("files");
+  ranks.replaceChildren();
+  files.replaceChildren();
   for (let i = 0; i < 8; i++) {
-    document.getElementById("ranks").append(Object.assign(document.createElement("span"), { textContent: 8 - i }));
-    document.getElementById("files").append(Object.assign(document.createElement("span"), { textContent: FILES[i] }));
+    const index = flipped() ? 7 - i : i;
+    ranks.append(Object.assign(document.createElement("span"), { textContent: 8 - index }));
+    files.append(Object.assign(document.createElement("span"), { textContent: FILES[index] }));
   }
 }
-drawCoordinates();
+
+function choosePromotion(move) {
+  const picker = document.getElementById("promotion");
+  picker.replaceChildren("Promote to:");
+  for (const piece of "qrbn") {
+    const button = document.createElement("button");
+    button.innerHTML = PIECES[playerSide === "white" ? piece.toUpperCase() : piece];
+    button.addEventListener("click", () => {
+      picker.classList.remove("open");
+      submit(move.slice(0, 4) + piece);
+    });
+    picker.append(button);
+  }
+  picker.classList.add("open");
+  resize();
+}
+
+const MODE_LABELS = { pip: "Keep board in view", fullscreen: "Fullscreen", inline: "Back to chat" };
+
+function drawModeButtons(available, current) {
+  const modes = document.getElementById("display-modes");
+  modes.replaceChildren();
+  for (const mode of available.filter((mode) => mode !== current && MODE_LABELS[mode])) {
+    const button = Object.assign(document.createElement("button"), { textContent: MODE_LABELS[mode] });
+    button.addEventListener("click", async () => {
+      const result = await request("ui/request-display-mode", { mode });
+      drawModeButtons(available, result?.mode ?? current);
+    });
+    modes.append(button);
+  }
+  resize();
+}
+
+function resize() {
+  send({ method: "ui/notifications/size-changed", params: { width: document.body.scrollWidth, height: document.body.scrollHeight } });
+}
 
 function render(state) {
   if (!state) return;
   const info = document.getElementById("info");
+  if (state.player_side) playerSide = state.player_side;
   if (state.fen) {
     game = state;
     drawBoard(state.fen);
@@ -121,7 +208,7 @@ function render(state) {
       : `${last}${state.side_to_move === "white" ? "White" : "Black"} to move`;
   }
   if (state.error) info.textContent = `Error: ${state.error.message ?? state.error.code}`;
-  send({ method: "ui/notifications/size-changed", params: { width: document.body.scrollWidth, height: document.body.scrollHeight } });
+  resize();
 }
 
 function setStatus(text) {
@@ -133,12 +220,17 @@ function targetsFrom(from) {
 }
 
 function onSquareClick(name) {
-  if (!game || game.is_over || waiting) return;
+  if (!game || game.is_over || waiting || game.side_to_move !== playerSide) return;
+  document.getElementById("promotion").classList.remove("open");
   const move = selected && targetsFrom(selected).find((candidate) => candidate.slice(2, 4) === name);
   selected = move ? null : targetsFrom(name).length ? name : null;
   drawBoard(game.fen);
-  // Spike: promotions always become a queen.
-  if (move) play(move.length === 5 ? move.slice(0, 4) + "q" : move).catch((error) => setStatus(`failed: ${error.message ?? JSON.stringify(error)}`));
+  if (move && move.length === 5) choosePromotion(move);
+  else if (move) submit(move);
+}
+
+function submit(uci) {
+  play(uci).catch((error) => setStatus(`failed: ${error.message ?? JSON.stringify(error)}`));
 }
 
 async function callTool(name, args) {
@@ -159,28 +251,45 @@ async function play(uci) {
   }
   await request("ui/message", {
     role: "user",
-    content: [{ type: "text", text: `${played} Your move: choose one from legal_moves and submit it with make_move.` }],
+    content: [{ type: "text", text: `${played} Your move: choose one from legal_moves and submit it with make_move. Keep your reply to one short sentence; the board shows the position.` }],
   });
-  await waitForReply(state.history.length);
+  syncTurn();
 }
 
-async function waitForReply(moves) {
+// Show whose turn it is, and poll for the opponent's move while it is not the player's turn.
+function syncTurn() {
+  if (!game?.fen || waiting) return;
+  if (game.is_over) return setStatus("game over");
+  if (game.side_to_move === playerSide) return setStatus("your move");
+  waitForReply().catch((error) => setStatus(`failed: ${error.message ?? JSON.stringify(error)}`));
+}
+
+async function waitForReply() {
   waiting = true;
-  setStatus("waiting for Claude's move…");
+  setStatus("waiting for the opponent's move…");
   try {
     for (let tries = 0; tries < 90; tries++) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const state = await callTool("get_game", { game_id: game.game_id });
-      if (state.history.length > moves) {
-        render(state);
+      if (state.history.length !== game.history.length || state.is_over) render(state);
+      if (state.is_over || state.side_to_move === playerSide) {
         return setStatus(state.is_over ? "game over" : "your move");
       }
     }
-    setStatus("stopped waiting; ask Claude to show the board again");
+    setStatus("stopped waiting; ask the model to show the board again");
   } finally {
     waiting = false;
   }
 }
+
+function flip() {
+  playerSide = playerSide === "white" ? "black" : "white";
+  selected = null;
+  document.getElementById("flip").textContent = `Play as ${playerSide === "white" ? "Black" : "White"}`;
+  if (game?.fen) drawBoard(game.fen);
+  syncTurn();
+}
+document.getElementById("flip").addEventListener("click", flip);
 
 window.addEventListener("message", (event) => {
   const message = event.data;
@@ -191,6 +300,8 @@ window.addEventListener("message", (event) => {
     message.error ? reject(message.error) : resolve(message.result);
   } else if (message.method === "ui/notifications/tool-result") {
     render(message.params.structuredContent);
+    document.getElementById("flip").textContent = `Play as ${playerSide === "white" ? "Black" : "White"}`;
+    syncTurn();
   } else if (message.method === "ui/resource-teardown") {
     send({ id: message.id, result: {} });
   }
@@ -201,7 +312,9 @@ request("ui/initialize", {
   appInfo: { name: "chess-arena-board", version: "0.1.0" },
   appCapabilities: {},
 }).then((result) => {
-  setStatus(`connected to ${result.hostInfo?.name ?? "host"}`);
+  const context = result.hostContext ?? {};
+  setStatus(`connected to ${result.hostInfo?.name ?? "host"}; display modes: ${(context.availableDisplayModes ?? []).join(", ") || "none offered"}`);
+  drawModeButtons(context.availableDisplayModes ?? [], context.displayMode ?? "inline");
   send({ method: "ui/notifications/initialized" });
 }).catch((error) => {
   setStatus(`initialize failed: ${JSON.stringify(error)}`);

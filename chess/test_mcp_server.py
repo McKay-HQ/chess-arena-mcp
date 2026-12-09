@@ -42,7 +42,7 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
                 "get_game": {"game_id"},
                 "make_move": {"game_id", "uci"},
                 "resign": {"game_id", "side"},
-                "show_board": {"game_id"},
+                "show_board": {"game_id", "side"},
             }
             self.assertEqual({tool.name for tool in tools.tools}, expected.keys())
             for tool in tools.tools:
@@ -62,7 +62,11 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("ui/initialize", board.text)
 
             game_id = (await call(session, "start_game"))["game_id"]
-            self.assertEqual(await call(session, "show_board", game_id=game_id), await call(session, "get_game", game_id=game_id))
+            state = await call(session, "get_game", game_id=game_id)
+            for side in ("white", "black"):
+                self.assertEqual(await call(session, "show_board", game_id=game_id, side=side), {**state, "player_side": side})
+            for arguments in ({"game_id": game_id}, {"game_id": game_id, "side": "red"}):
+                self.assertTrue((await session.call_tool("show_board", arguments)).isError)
 
     async def test_returns_structured_state_and_rejection_over_stdio(self) -> None:
         async with connect() as session:
