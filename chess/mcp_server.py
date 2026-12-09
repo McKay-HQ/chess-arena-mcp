@@ -6,9 +6,14 @@ import os
 from pathlib import Path
 from typing import Literal
 
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.shared.auth import ProtectedResourceMetadata
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
+from auth import AuthConfig, Auth0TokenVerifier, auth_config_from_env
 from game_service import GameService
 
 
@@ -31,12 +36,39 @@ def transport_security() -> TransportSecuritySettings:
     )
 
 
+def auth_settings(config: AuthConfig) -> AuthSettings:
+    """Act as a resource server for the Auth0 issuer. The verifier checks the audience itself."""
+    return AuthSettings(
+        issuer_url=config.issuer,
+        resource_server_url=config.resource_url,
+        required_scopes=config.required_scopes or None,
+        validate_token_resource=False,
+    )
+
+
+auth_config = auth_config_from_env()
+token_verifier = Auth0TokenVerifier(auth_config) if auth_config else None
 mcp = FastMCP(
     "Chess Arena",
     json_response=True,
     stateless_http=True,
     transport_security=transport_security(),
+    auth=auth_settings(auth_config) if auth_config else None,
+    token_verifier=token_verifier,
 )
+
+if auth_config:
+    # The SDK serves the metadata at /.well-known/oauth-protected-resource/mcp. Serve it at the root too,
+    # where some clients look first.
+    resource_metadata = ProtectedResourceMetadata(
+        resource=auth_config.resource_url,
+        authorization_servers=[auth_config.issuer],
+        scopes_supported=auth_config.required_scopes or None,
+    ).model_dump(mode="json", exclude_none=True)
+
+    @mcp.custom_route("/.well-known/oauth-protected-resource", methods=["GET"])
+    async def protected_resource_metadata(request: Request) -> JSONResponse:
+        return JSONResponse(resource_metadata)
 game_service = GameService()
 BOARD_HTML = Path(__file__).parent / "ui" / "board.html"
 # Hosts such as claude.ai cache the view by URI, so a content hash in the URI makes them load a changed board.

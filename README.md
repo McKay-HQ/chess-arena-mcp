@@ -115,6 +115,40 @@ claude.ai caches the board by its URI. The server puts a hash of `board.html` in
 
 In ChatGPT web, add `https://YOUR_NGROK_DOMAIN/mcp` as a custom connector with no authentication, then ask for a game and the board as above. **Send to model** posts the move without an approval prompt.
 
+### Require sign-in with Auth0
+
+With Auth0 settings, the server acts as an OAuth resource server. Hosts such as claude.ai and ChatGPT sign the user in through Auth0 and send an access token on every request. The server only checks tokens. It never issues them. Without these settings, auth stays off, as in the sections above.
+
+| Variable | Value |
+| --- | --- |
+| `AUTH0_DOMAIN` | The tenant's hostname alone, such as `chess-arena.us.auth0.com`. |
+| `MCP_RESOURCE_URL` | The MCP URL exactly as you enter it in the host: `https://YOUR_NGROK_DOMAIN/mcp`. Use https, a lowercase host, and no port, trailing slash, or fragment. |
+| `REQUIRED_SCOPES` | Optional. Space-separated scopes every token must carry, such as `chess:play`. |
+
+Set up the Auth0 tenant once in the dashboard:
+
+1. Under **Applications → APIs**, create an API whose **Identifier** equals `MCP_RESOURCE_URL`, with RS256 signing. Auth0 cannot change an identifier later, so a new domain needs a new API. Turn on **Allow Offline Access** so hosts receive refresh tokens. Add any `REQUIRED_SCOPES` as the API's permissions.
+2. Under **Settings → Advanced**, turn on **Resource Parameter Compatibility Profile**. Hosts send the standard `resource` parameter, not Auth0's `audience`, and without this profile Auth0 does not issue a token for the API.
+3. Let hosts register. Under **Settings → Advanced**, turn on **Dynamic Client Registration**, and **Client ID Metadata Document Registration** with **Dynamic CIMD Registration** if offered. Make the login connection, such as Google, a domain-level connection so registered clients can use it. Or create an application yourself and enter its client ID in the host's connector dialog.
+4. On any application you create, add the allowed callback URLs `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`, and the callback URL ChatGPT shows when you add the connector.
+
+Start the server with the settings. Keep them in an env file outside the repository if you prefer `--env-file`.
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 -e CHESS_MCP_PUBLIC_HOST=YOUR_NGROK_DOMAIN -e AUTH0_DOMAIN=YOUR_TENANT.us.auth0.com -e MCP_RESOURCE_URL=https://YOUR_NGROK_DOMAIN/mcp chess-arena-mcp python mcp_server.py --transport streamable-http --host 0.0.0.0
+```
+
+Start ngrok without a traffic policy, as for claude.ai above. Before adding the connector, check the tunnel:
+
+```sh
+curl -i -X POST https://YOUR_NGROK_DOMAIN/mcp
+curl https://YOUR_NGROK_DOMAIN/.well-known/oauth-protected-resource/mcp
+```
+
+The first returns `401` with `WWW-Authenticate: Bearer ... resource_metadata="https://YOUR_NGROK_DOMAIN/.well-known/oauth-protected-resource/mcp"`. The second returns JSON whose `resource` is your MCP URL and whose `authorization_servers` lists `https://YOUR_TENANT.us.auth0.com/`. Then add the connector in the host with OAuth sign-in, or with your own client ID if you skipped registration.
+
+Signing in proves who is calling, but games are not yet tied to users. Anyone who signs in can use any game ID. Per-user games come with player roles in Milestone 3.
+
 ## Run the tests
 
 Open `chess/` in VS Code and run **Dev Containers: Reopen in Container**. In the container terminal, run:
