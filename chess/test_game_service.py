@@ -48,7 +48,8 @@ class GameServiceTests(unittest.TestCase):
         self.assertEqual(self.service.get_game(second["game_id"]), second)
 
     def test_unknown_game_is_rejected(self) -> None:
-        expected = {"game_id": "missing", "error": {"code": "unknown_game"}}
+        message = "No game with ID 'missing'. Call start_game to create one."
+        expected = {"game_id": "missing", "error": {"code": "unknown_game", "message": message}}
         self.assertEqual(self.service.get_game("missing"), expected)
         self.assertEqual(self.service.make_move("missing", "e2e4"), expected)
 

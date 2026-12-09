@@ -19,7 +19,7 @@ class GameService:
     def get_game(self, game_id: str) -> dict[str, object]:
         game = self._game_manager.get_game(game_id)
         if game is None:
-            return {"game_id": game_id, "error": {"code": "unknown_game"}}
+            return self._unknown_game(game_id)
         return self._game_state(game)
 
     def make_move(self, game_id: str, uci: str) -> dict[str, object]:
@@ -33,7 +33,7 @@ class GameService:
     ) -> dict[str, object]:
         game = self._game_manager.get_game(game_id)
         if game is None:
-            return {"game_id": game_id, "error": {"code": "unknown_game"}}
+            return self._unknown_game(game_id)
         try:
             action(game)
         except ValueError as exc:
@@ -44,6 +44,11 @@ class GameService:
                 "error": {"code": code, "message": str(exc)},
             }
         return self._game_state(game)
+
+    @staticmethod
+    def _unknown_game(game_id: str) -> dict[str, object]:
+        message = f"No game with ID {game_id!r}. Call start_game to create one."
+        return {"game_id": game_id, "error": {"code": "unknown_game", "message": message}}
 
     @staticmethod
     def _game_state(game: Game) -> dict[str, object]:
